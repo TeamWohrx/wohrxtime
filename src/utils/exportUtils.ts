@@ -1,12 +1,34 @@
 import { Project, TimeEntry } from '../types';
-import { formatDurationHuman, minutesToDecimalHours } from './timeUtils';
+import { formatDurationHuman, formatSecondsToHuman, minutesToDecimalHours } from './timeUtils';
+
+function sanitizeFilenamePart(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
+
+function getEntrySeconds(entry: TimeEntry): number {
+  if (entry.durationSeconds !== undefined && entry.durationSeconds > 0) {
+    return entry.durationSeconds;
+  }
+  return Math.round(entry.durationMinutes * 60);
+}
 
 export function exportEntriesToCSV(
   entries: TimeEntry[],
   projects: Project[],
-  filename = 'wohrxtime_control_tiempos.csv'
+  filename?: string,
+  subjectLabel?: string
 ) {
   const projectMap = new Map(projects.map((p) => [p.id, p]));
+  const projectByName = new Map(projects.map((p) => [p.name.toLowerCase(), p]));
+
+  const resolvedFilename =
+    filename ||
+    `wohrxtime_${subjectLabel ? sanitizeFilenamePart(subjectLabel) : 'equipo'}_${new Date().toISOString().slice(0, 10)}.csv`;
 
   // CSV Headers (Sin facturación, enfocado en productividad)
   const headers = [
@@ -30,11 +52,14 @@ export function exportEntriesToCSV(
   };
 
   const rows = entries.map((entry) => {
-    const proj = projectMap.get(entry.projectId);
+    const proj =
+      projectMap.get(entry.projectId) ||
+      projectByName.get((entry.projectName || '').toLowerCase());
+    const sec = getEntrySeconds(entry);
     const hours = minutesToDecimalHours(entry.durationMinutes);
     const formattedDuration = formatDurationHuman(entry.durationMinutes, {
-      seconds: entry.durationSeconds,
-      showSeconds: Boolean(entry.durationSeconds && entry.durationSeconds % 60 > 0),
+      seconds: sec,
+      showSeconds: sec % 60 > 0,
     });
 
     return [
@@ -58,7 +83,7 @@ export function exportEntriesToCSV(
 
   const link = document.createElement('a');
   link.setAttribute('href', url);
-  link.setAttribute('download', filename);
+  link.setAttribute('download', resolvedFilename);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -68,21 +93,26 @@ export function exportEntriesToCSV(
 export function exportEntriesToExcel(
   entries: TimeEntry[],
   projects: Project[],
-  reportTitle = 'Planilla de Control Horario y Productividad'
+  reportTitle = 'Planilla de Control Horario y Productividad',
+  subjectLabel?: string
 ) {
   const projectMap = new Map(projects.map((p) => [p.id, p]));
+  const projectByName = new Map(projects.map((p) => [p.name.toLowerCase(), p]));
 
-  let totalMin = 0;
+  let totalSec = 0;
 
   const rowsHtml = entries
     .map((entry) => {
-      const proj = projectMap.get(entry.projectId);
+      const proj =
+        projectMap.get(entry.projectId) ||
+        projectByName.get((entry.projectName || '').toLowerCase());
+      const sec = getEntrySeconds(entry);
       const hours = minutesToDecimalHours(entry.durationMinutes);
-      totalMin += entry.durationMinutes;
+      totalSec += sec;
 
       const formattedDuration = formatDurationHuman(entry.durationMinutes, {
-        seconds: entry.durationSeconds,
-        showSeconds: Boolean(entry.durationSeconds && entry.durationSeconds % 60 > 0),
+        seconds: sec,
+        showSeconds: sec % 60 > 0,
       });
 
       return `
@@ -100,8 +130,9 @@ export function exportEntriesToExcel(
     })
     .join('');
 
-  const totalHours = minutesToDecimalHours(totalMin);
-  const totalFormatted = formatDurationHuman(totalMin);
+  const totalHours = minutesToDecimalHours(totalSec / 60);
+  const totalFormatted = formatSecondsToHuman(totalSec);
+  const fileSuffix = subjectLabel ? sanitizeFilenamePart(subjectLabel) : 'productividad';
 
   const excelTemplate = `
     <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
@@ -109,20 +140,21 @@ export function exportEntriesToExcel(
       <meta http-equiv="content-type" content="application/vnd.ms-excel; charset=UTF-8">
       <title>${reportTitle}</title>
       <style>
-        body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 13px; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 13px; color: #141313; }
         table { border-collapse: collapse; width: 100%; }
-        th { background-color: #1e293b; color: #ffffff; padding: 10px; font-weight: bold; border: 1px solid #0f172a; }
-        .summary-header { background-color: #f1f5f9; font-weight: bold; }
+        th { background-color: #003F9B; color: #ffffff; padding: 10px; font-weight: bold; border: 1px solid #002D70; }
+        .summary-header { background-color: #f8fafc; font-weight: bold; }
         .total-row { background-color: #e2e8f0; font-weight: bold; }
       </style>
     </head>
     <body>
-      <h2>${reportTitle}</h2>
+      <h2 style="color: #003F9B;">${reportTitle}</h2>
+      ${subjectLabel ? `<p><strong>Colaborador / Alcance:</strong> ${subjectLabel}</p>` : ''}
       <p>Generado el: ${new Date().toLocaleString('es-ES')}</p>
       <table style="margin-bottom: 20px;">
         <tr class="summary-header">
           <td style="padding: 8px; border: 1px solid #cbd5e1;">Total Tiempo Trabajado:</td>
-          <td style="padding: 8px; border: 1px solid #cbd5e1; font-weight: bold; color: #4338ca;">${totalFormatted} (${totalHours.toFixed(2)} h)</td>
+          <td style="padding: 8px; border: 1px solid #cbd5e1; font-weight: bold; color: #003F9B;">${totalFormatted} (${totalHours.toFixed(2)} h)</td>
           <td style="padding: 8px; border: 1px solid #cbd5e1;">Total Registros:</td>
           <td style="padding: 8px; border: 1px solid #cbd5e1;">${entries.length}</td>
         </tr>
@@ -145,8 +177,8 @@ export function exportEntriesToExcel(
           ${rowsHtml}
           <tr class="total-row">
             <td colspan="7" style="padding: 10px; text-align: right; border: 1px solid #94a3b8;">TOTAL TIEMPO ACUMULADO:</td>
-            <td style="padding: 10px; text-align: right; border: 1px solid #94a3b8; font-weight: bold; color: #4338ca;">${totalFormatted}</td>
-            <td style="padding: 10px; text-align: right; border: 1px solid #94a3b8; color: #4338ca;">${totalHours.toFixed(2)} h</td>
+            <td style="padding: 10px; text-align: right; border: 1px solid #94a3b8; font-weight: bold; color: #003F9B;">${totalFormatted}</td>
+            <td style="padding: 10px; text-align: right; border: 1px solid #94a3b8; color: #003F9B;">${totalHours.toFixed(2)} h</td>
           </tr>
         </tbody>
       </table>
@@ -158,7 +190,7 @@ export function exportEntriesToExcel(
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.setAttribute('href', url);
-  link.setAttribute('download', `wohrxtime_productividad_${new Date().toISOString().slice(0, 10)}.xls`);
+  link.setAttribute('download', `wohrxtime_${fileSuffix}_${new Date().toISOString().slice(0, 10)}.xls`);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

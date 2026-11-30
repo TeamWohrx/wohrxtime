@@ -28,10 +28,14 @@ import {
   saveProject,
   deleteProject,
   saveTimesheet,
+  deleteUser,
   seedInitialDataIfEmpty,
   isDemoEntryId,
   isDemoTimesheetId,
+  isRemovedUser,
   purgeAllDemoEntriesAndTimesheets,
+  purgeRemovedUsersFromFirestore,
+  migrateDepartmentsInFirestore,
   clearAllTimeRecordsFromFirestore,
 } from './services/firestoreService';
 import { Navbar } from './components/Navigation/Navbar';
@@ -40,6 +44,7 @@ import { TimesheetView } from './components/Timesheets/TimesheetView';
 import { ReportsView } from './components/Reports/ReportsView';
 import { ProjectsView } from './components/Projects/ProjectsView';
 import { decimalHoursToMinutes, formatSecondsToDigital, toISODateString } from './utils/timeUtils';
+import { AREA_COLORS, normalizeDepartmentArea } from './utils/areaStyles';
 
 const STORAGE_KEYS = {
   USERS: 'cronosflow_users_v4',
@@ -49,13 +54,6 @@ const STORAGE_KEYS = {
   TIMESHEETS: 'cronosflow_timesheets_v4',
   TIMER: 'cronosflow_active_timer_v4',
   DARK_MODE: 'cronosflow_dark_mode_v4',
-};
-
-const AREA_COLORS: Record<DepartmentArea, string> = {
-  Sistemas: '#003F9B', // Azul Wohrx (Data Analytics, Sistemas y Certeza)
-  Marketing: '#FF3282', // Magenta Wohrx (Innovación, Marketing y Creatividad)
-  RRHH: '#5E47DF', // Violeta Wohrx (Estrategia, Personas y Coaching)
-  Administrador: '#141313', // Negro Wohrx (Estructura, Legal y Dirección)
 };
 
 export default function App() {
@@ -95,7 +93,31 @@ export default function App() {
   const [users, setUsers] = useState<User[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.USERS);
-      return saved ? JSON.parse(saved) : INITIAL_USERS;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          const normalized: User[] = parsed
+            .filter((u: User) => !isRemovedUser(u))
+            .map((u: User) => ({
+              ...u,
+              area: normalizeDepartmentArea(u.area, u.id, u.name),
+            }));
+
+          const alreadySyncedV2 = localStorage.getItem('wohrx_roster_v2_synced') === '1';
+          if (!alreadySyncedV2) {
+            const existingIds = new Set(normalized.map((u) => u.id));
+            const existingNames = new Set(normalized.map((u) => u.name.toLowerCase().trim()));
+            for (const initUser of INITIAL_USERS) {
+              if (!existingIds.has(initUser.id) && !existingNames.has(initUser.name.toLowerCase().trim())) {
+                normalized.push(initUser);
+              }
+            }
+          }
+
+          if (normalized.length > 0) return normalized;
+        }
+      }
+      return INITIAL_USERS;
     } catch {
       return INITIAL_USERS;
     }
@@ -105,7 +127,7 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState<User>(() => {
     try {
       const savedId = localStorage.getItem(STORAGE_KEYS.CURRENT_USER_ID);
-      const found = users.find((u) => u.id === savedId);
+      const found = users.find((u) => u.id === savedId && !isRemovedUser(u));
       return found || users.find((u) => u.name.includes('Nahir')) || users[0] || INITIAL_USERS[0];
     } catch {
       return INITIAL_USERS.find((u) => u.name.includes('Nahir')) || INITIAL_USERS[0];
@@ -116,7 +138,25 @@ export default function App() {
   const [projects, setProjects] = useState<Project[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.PROJECTS);
-      return saved ? JSON.parse(saved) : INITIAL_PROJECTS;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          const normalized: Project[] = parsed.map((p: Project) => ({
+            ...p,
+            area: normalizeDepartmentArea(p.area, undefined, p.name),
+          }));
+          if (localStorage.getItem('wohrx_legal_proj_v2_done') !== '1') {
+            const existingIds = new Set(normalized.map((p) => p.id));
+            for (const initProj of INITIAL_PROJECTS) {
+              if (!existingIds.has(initProj.id)) {
+                normalized.push(initProj);
+              }
+            }
+          }
+          return normalized;
+        }
+      }
+      return INITIAL_PROJECTS;
     } catch {
       return INITIAL_PROJECTS;
     }
@@ -129,7 +169,12 @@ export default function App() {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          return parsed.filter((e) => !isDemoEntryId(e.id));
+          return parsed
+            .filter((e) => !isDemoEntryId(e.id))
+            .map((e: TimeEntry) => ({
+              ...e,
+              userArea: normalizeDepartmentArea(e.userArea, e.userId, e.userName),
+            }));
         }
       }
       return [];
@@ -145,7 +190,12 @@ export default function App() {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          return parsed.filter((t) => !isDemoTimesheetId(t.id));
+          return parsed
+            .filter((t) => !isDemoTimesheetId(t.id))
+            .map((t: Timesheet) => ({
+              ...t,
+              userArea: normalizeDepartmentArea(t.userArea, t.userId, t.userName),
+            }));
         }
       }
       return [];
@@ -180,7 +230,7 @@ export default function App() {
       startTime: null,
       accumulatedSeconds: 0,
       elapsedSeconds: 0,
-      projectName: 'Sistemas',
+      projectName: 'Tecnología y Proyectos Digitales',
       description: '',
     };
   });
@@ -189,20 +239,33 @@ export default function App() {
   useEffect(() => {
     setIsSyncActive(true);
 
-    // Initial check and seed basic team users & projects if cloud database is empty
-    seedInitialDataIfEmpty().catch((err) => {
-      console.warn('Seed initial check:', err);
-    });
+    // Initial check and seed basic team users & projects if cloud database is empty,
+    // then migrate any legacy department names ('Marketing', 'Sistemas', 'RRHH').
+    seedInitialDataIfEmpty()
+      .then(() => migrateDepartmentsInFirestore())
+      .catch((err) => {
+        console.warn('Seed/migration check:', err);
+      });
 
     // Automatically purge any lingering demo/fake entries from Firestore
     purgeAllDemoEntriesAndTimesheets().catch((err) => {
       console.warn('Demo purge check:', err);
     });
 
+    // Automatically purge users that no longer belong to the organization
+    purgeRemovedUsersFromFirestore().catch((err) => {
+      console.warn('Removed users purge check:', err);
+    });
+
     // Listen for real-time changes across all connected computers
     const unsubUsers = subscribeToUsers((serverUsers) => {
       if (serverUsers && serverUsers.length > 0) {
         setUsers(serverUsers);
+        setCurrentUser((prev) => {
+          const stillExists = serverUsers.find((u) => u.id === prev.id);
+          if (stillExists) return stillExists;
+          return serverUsers.find((u) => u.name.includes('Nahir')) || serverUsers[0];
+        });
       }
     });
 
@@ -644,6 +707,17 @@ export default function App() {
     deleteProject(id).catch((err) => console.error('Cloud delete project error:', err));
   };
 
+  const handleDeleteUser = (userId: string) => {
+    setUsers((prev) => {
+      const remaining = prev.filter((u) => u.id !== userId);
+      if (currentUser.id === userId && remaining.length > 0) {
+        setCurrentUser(remaining.find((u) => u.name.includes('Nahir')) || remaining[0]);
+      }
+      return remaining;
+    });
+    deleteUser(userId).catch((err) => console.error('Cloud delete user error:', err));
+  };
+
   const handleResetSeedData = async () => {
     setUsers(INITIAL_USERS);
     setCurrentUser(INITIAL_USERS.find((u) => u.name.includes('Nahir')) || INITIAL_USERS[0]);
@@ -735,9 +809,11 @@ export default function App() {
             projects={projects}
             allUsers={users}
             entries={entries}
+            currentUser={currentUser}
             onAddProject={handleAddProject}
             onUpdateProject={handleUpdateProject}
             onDeleteProject={handleDeleteProject}
+            onDeleteUser={handleDeleteUser}
             onResetSeedData={handleResetSeedData}
           />
         )}

@@ -1,4 +1,10 @@
-export type DepartmentArea = 'Marketing' | 'RRHH' | 'Sistemas' | 'Administrador';
+export type DepartmentArea =
+  | 'Diseño e Identidad'
+  | 'Marketing y Business Development'
+  | 'Tecnología y Proyectos Digitales'
+  | 'Legal, Compliance, Risk & Governance'
+  | 'RRHH y Operaciones'
+  | 'Administrador';
 
 export type UserRole = 'member' | 'admin';
 

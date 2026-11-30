@@ -29,7 +29,7 @@ import {
   ChevronUp,
   User as UserIcon,
 } from 'lucide-react';
-import { getAreaStyle, getInitials } from '../../utils/areaStyles';
+import { DEPARTMENT_AREAS, getAreaStyle, getInitials } from '../../utils/areaStyles';
 
 interface TimeTrackerViewProps {
   timer: ActiveTimer;
@@ -48,7 +48,7 @@ interface TimeTrackerViewProps {
   onUpdateEntry: (entry: TimeEntry) => void;
 }
 
-const COMMON_AREAS: DepartmentArea[] = ['Sistemas', 'Marketing', 'RRHH', 'Administrador'];
+const COMMON_AREAS: DepartmentArea[] = DEPARTMENT_AREAS;
 
 export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
   timer,
@@ -301,7 +301,7 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
             Control de Tiempo
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Escribe libremente tu proyecto o selecciona tu área de trabajo (Marketing, Sistemas, RRHH...)
+            Escribe libremente tu proyecto o selecciona tu departamento (Tecnología, Diseño, Marketing, Legal, RRHH...)
           </p>
         </div>
 
@@ -869,7 +869,7 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
             {/* Row 2: Clean Area Filter Bar */}
             <div className="flex flex-wrap items-center gap-1.5 pt-1">
               <span className="text-[11px] font-medium text-slate-400 mr-1">Filtrar área:</span>
-              {(['all', 'Marketing', 'RRHH', 'Sistemas', 'Administrador'] as const).map((area) => {
+              {(['all', ...DEPARTMENT_AREAS] as const).map((area) => {
                 const isActive = panelAreaFilter === area;
                 const areaStyle = area === 'all' ? null : getAreaStyle(area);
                 return (

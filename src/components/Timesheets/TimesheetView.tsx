@@ -11,7 +11,7 @@ import {
   minutesToDecimalHours,
   toISODateString,
 } from '../../utils/timeUtils';
-import { getAreaStyle, getInitials } from '../../utils/areaStyles';
+import { DEPARTMENT_AREAS, getAreaStyle, getInitials } from '../../utils/areaStyles';
 import {
   ChevronLeft,
   ChevronRight,
@@ -46,7 +46,7 @@ interface TimesheetViewProps {
   onRevertToDraft: (timesheetId: string) => void;
 }
 
-const COMMON_AREAS: DepartmentArea[] = ['Sistemas', 'Marketing', 'RRHH', 'Administrador'];
+const COMMON_AREAS: DepartmentArea[] = DEPARTMENT_AREAS;
 
 export const TimesheetView: React.FC<TimesheetViewProps> = ({
   entries,
@@ -348,10 +348,11 @@ export const TimesheetView: React.FC<TimesheetViewProps> = ({
               className="px-3 py-1.5 text-xs font-medium bg-[#F8FAFD] dark:bg-[#222128] border border-[#E3E8F2] dark:border-white/10 rounded-lg text-[#141313] dark:text-[#FFFAF8] focus:outline-none focus:ring-2 focus:ring-[#003F9B]/20"
             >
               <option value="all">Todas las áreas ({allUsers.length} personas)</option>
-              <option value="Sistemas">Sistemas</option>
-              <option value="Marketing">Marketing</option>
-              <option value="RRHH">RRHH</option>
-              <option value="Administrador">Administrador</option>
+              {DEPARTMENT_AREAS.map((area) => (
+                <option key={area} value={area}>
+                  {area}
+                </option>
+              ))}
             </select>
           </div>
         ) : (

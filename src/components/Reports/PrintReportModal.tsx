@@ -1,8 +1,14 @@
 import React from 'react';
 import { Project, TimeEntry, User } from '../../types';
-import { formatDateSpanish, formatDurationHuman, minutesToDecimalHours } from '../../utils/timeUtils';
-import { Printer, X, FileText, CheckCircle2 } from 'lucide-react';
+import {
+  formatDateSpanish,
+  formatDurationHuman,
+  formatSecondsToHuman,
+  minutesToDecimalHours,
+} from '../../utils/timeUtils';
+import { Printer, X, FileText, CheckCircle2, Target } from 'lucide-react';
 import { WohrxLogo } from '../WohrxBrandLogo';
+import { DEPARTMENT_AREAS } from '../../utils/areaStyles';
 
 interface PrintReportModalProps {
   isOpen: boolean;
@@ -10,7 +16,17 @@ interface PrintReportModalProps {
   entries: TimeEntry[];
   projects: Project[];
   currentUser: User;
+  targetUser?: User | null;
+  filterArea?: string;
   dateRangeLabel: string;
+  dateRangeDates?: string;
+}
+
+function getEntrySeconds(e: TimeEntry): number {
+  if (e.durationSeconds !== undefined && e.durationSeconds > 0) {
+    return e.durationSeconds;
+  }
+  return Math.round(e.durationMinutes * 60);
 }
 
 export const PrintReportModal: React.FC<PrintReportModalProps> = ({
@@ -19,57 +35,141 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
   entries,
   projects,
   currentUser,
+  targetUser = null,
+  filterArea = 'all',
   dateRangeLabel,
+  dateRangeDates,
 }) => {
   if (!isOpen) return null;
 
-  const projectMap = new Map(projects.map((p) => [p.id, p]));
+  const projectById = new Map(projects.map((p) => [p.id, p]));
+  const projectByName = new Map(projects.map((p) => [p.name.toLowerCase(), p]));
 
-  // Totals
-  const totalMinutes = entries.reduce((acc, e) => acc + e.durationMinutes, 0);
-  const totalHours = minutesToDecimalHours(totalMinutes);
+  const isIndividualReport = Boolean(targetUser);
+  const subjectUser = targetUser || currentUser;
 
-  // Group by project
-  const projectBreakdown = projects
-    .map((proj) => {
-      const projEntries = entries.filter((e) => e.projectId === proj.id);
-      const projMin = projEntries.reduce((acc, e) => acc + e.durationMinutes, 0);
-      const projHours = minutesToDecimalHours(projMin);
-      return {
-        project: proj,
-        entriesCount: projEntries.length,
-        minutes: projMin,
-        hours: projHours,
-      };
-    })
-    .filter((item) => item.hours > 0);
+  // Exact Totals
+  const totalSeconds = entries.reduce((acc, e) => acc + getEntrySeconds(e), 0);
+  const totalMinutes = Math.round(totalSeconds / 60);
+  const totalHours = minutesToDecimalHours(totalSeconds / 60);
+
+  // Daily breakdown for compliance (Meta 2h / día)
+  const dailyMap = new Map<string, number>();
+  entries.forEach((e) => {
+    dailyMap.set(e.date, (dailyMap.get(e.date) || 0) + getEntrySeconds(e));
+  });
+  const activeDaysCount = dailyMap.size;
+  const daysMeetingDailyGoal = Array.from(dailyMap.values()).filter(
+    (sec) => sec >= 2 * 3600
+  ).length;
+
+  // Group by project (matching ID, Name, or dynamic project bucket)
+  const projectGroupMap = new Map<
+    string,
+    { id: string; name: string; area: string; color: string; entriesCount: number; seconds: number }
+  >();
+
+  entries.forEach((e) => {
+    const matched =
+      projectById.get(e.projectId) ||
+      projectByName.get((e.projectName || '').toLowerCase());
+    const key = matched ? matched.id : (e.projectName || 'General').toLowerCase();
+    const existing = projectGroupMap.get(key);
+    const sec = getEntrySeconds(e);
+
+    if (existing) {
+      existing.entriesCount += 1;
+      existing.seconds += sec;
+    } else {
+      projectGroupMap.set(key, {
+        id: matched?.id || key,
+        name: matched?.name || e.projectName || 'General',
+        area: matched?.area || e.userArea,
+        color: matched?.color || '#003F9B',
+        entriesCount: 1,
+        seconds: sec,
+      });
+    }
+  });
+
+  const projectBreakdown = Array.from(projectGroupMap.values())
+    .map((item) => ({
+      ...item,
+      hours: minutesToDecimalHours(item.seconds / 60),
+    }))
+    .sort((a, b) => b.seconds - a.seconds);
 
   // Group by Area
-  const areaBreakdown = ['Sistemas', 'Marketing', 'RRHH', 'Administrador'].map((areaName) => {
-    const areaEntries = entries.filter((e) => e.userArea === areaName);
-    const min = areaEntries.reduce((acc, e) => acc + e.durationMinutes, 0);
-    return {
-      area: areaName,
-      minutes: min,
-      hours: minutesToDecimalHours(min),
-      count: areaEntries.length,
-    };
-  }).filter((a) => a.hours > 0);
+  const areaBreakdown = DEPARTMENT_AREAS
+    .map((areaName) => {
+      const areaEntries = entries.filter((e) => e.userArea === areaName);
+      const sec = areaEntries.reduce((acc, e) => acc + getEntrySeconds(e), 0);
+      return {
+        area: areaName,
+        seconds: sec,
+        hours: minutesToDecimalHours(sec / 60),
+        count: areaEntries.length,
+      };
+    })
+    .filter((a) => a.seconds > 0);
+
+  // Collaborator breakdown (used in team/area reports)
+  const collaboratorMap = new Map<
+    string,
+    { name: string; area: string; seconds: number; count: number; days: Set<string> }
+  >();
+  entries.forEach((e) => {
+    const key = e.userName.toLowerCase().trim();
+    const existing = collaboratorMap.get(key);
+    const sec = getEntrySeconds(e);
+    if (existing) {
+      existing.seconds += sec;
+      existing.count += 1;
+      existing.days.add(e.date);
+    } else {
+      collaboratorMap.set(key, {
+        name: e.userName,
+        area: e.userArea,
+        seconds: sec,
+        count: 1,
+        days: new Set([e.date]),
+      });
+    }
+  });
+  const collaboratorSummary = Array.from(collaboratorMap.values()).sort(
+    (a, b) => b.seconds - a.seconds
+  );
+
+  // Sort itemized entries chronologically ascending (or by date then startTime)
+  const sortedEntries = [...entries].sort((a, b) => {
+    const dateCmp = a.date.localeCompare(b.date);
+    if (dateCmp !== 0) return dateCmp;
+    return (a.startTime || '').localeCompare(b.startTime || '');
+  });
 
   const handlePrint = () => {
     window.print();
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 print:p-0 print:bg-white print:static">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto print:max-h-none print:shadow-none print:border-none print:w-full print:rounded-none">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 print:p-0 print:bg-white print:static">
+      <div className="bg-white border border-slate-200 rounded-xl shadow-2xl max-w-4xl w-full max-h-[92vh] overflow-y-auto print:max-h-none print:shadow-none print:border-none print:w-full print:rounded-none">
         {/* Modal Controls Bar (hidden during printing) */}
-        <div className="no-print flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 sticky top-0 z-10">
+        <div className="no-print flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 sticky top-0 z-10">
           <div className="flex items-center gap-2">
             <FileText className="w-5 h-5 text-[#003F9B] dark:text-[#60A5FA]" />
-            <h3 className="font-bold text-slate-900 dark:text-slate-100">
-              Vista Previa de Informe de Horas y Productividad
-            </h3>
+            <div>
+              <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100">
+                {isIndividualReport
+                  ? `Reporte Individual: ${subjectUser.name}`
+                  : filterArea !== 'all'
+                  ? `Reporte de Área: ${filterArea}`
+                  : 'Vista Previa de Informe de Horas y Productividad'}
+              </h3>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Período: {dateRangeLabel} {dateRangeDates ? `(${dateRangeDates})` : ''}
+              </p>
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -81,7 +181,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
             </button>
             <button
               onClick={onClose}
-              className="p-2 text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              className="p-2 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               aria-label="Cerrar modal"
             >
               <X className="w-5 h-5" />
@@ -89,42 +189,72 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
           </div>
         </div>
 
-        {/* Printable Paper Canvas */}
-        <div className="p-8 sm:p-12 text-slate-900 print:text-black print:p-0">
+        {/* Printable Paper Canvas (ALWAYS white background & dark text for true PDF preview) */}
+        <div className="bg-white p-8 sm:p-12 text-slate-900 print:text-black print:p-0">
           {/* Header */}
           <div className="flex justify-between items-start border-b-2 border-[#003F9B] pb-6 mb-6">
             <div>
               <div className="mb-2">
                 <WohrxLogo size="lg" variant="blue" showSubtitle />
               </div>
-              <p className="text-xs text-slate-500 font-medium">
+              <p className="text-xs text-slate-600 font-medium">
                 Wohrx Group | Buenos Aires, Argentina. Documento Oficial 2026
               </p>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 Reporte de Horas Trabajadas y Control de Gestión Interna • ID: WX-HORAS-{Date.now().toString().slice(-6)}
               </p>
             </div>
             <div className="text-right">
               <span className="inline-block px-3 py-1 bg-[#003F9B]/10 text-[#003F9B] text-xs font-bold rounded-md uppercase tracking-wider mb-2">
-                Planilla Validada
+                {isIndividualReport
+                  ? 'Reporte Individual'
+                  : filterArea !== 'all'
+                  ? `Área ${filterArea}`
+                  : 'Reporte de Equipo'}
               </span>
-              <p className="text-sm font-semibold text-slate-900">Período: {dateRangeLabel}</p>
-              <p className="text-xs text-slate-500">
-                Fecha de Emisión: {new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
+              <p className="text-sm font-semibold text-slate-900">
+                Período: {dateRangeLabel}
+              </p>
+              {dateRangeDates && (
+                <p className="text-xs font-mono text-slate-600">{dateRangeDates}</p>
+              )}
+              <p className="text-xs text-slate-500 mt-0.5">
+                Emisión: {new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
               </p>
             </div>
           </div>
 
-          {/* User / Responsible Info */}
-          <div className="grid grid-cols-2 gap-6 p-4 bg-slate-50 border border-slate-200 rounded-lg mb-8">
+          {/* User / Subject Info */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-4 bg-slate-50 border border-slate-200 rounded-lg mb-8">
             <div>
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">
-                Generado por
+                {isIndividualReport ? 'Colaborador Evaluado' : 'Alcance del Reporte'}
               </span>
-              <p className="text-base font-bold text-slate-900">{currentUser.name}</p>
-              <p className="text-xs text-[#003F9B] font-semibold mt-0.5">Área: {currentUser.area}</p>
+              {isIndividualReport ? (
+                <>
+                  <p className="text-lg font-bold text-slate-900">{subjectUser.name}</p>
+                  <p className="text-xs text-[#003F9B] font-semibold mt-0.5">
+                    Área: {subjectUser.area}
+                  </p>
+                  <p className="text-[11px] text-slate-500 font-mono mt-0.5">
+                    {subjectUser.email}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-lg font-bold text-slate-900">
+                    {filterArea !== 'all' ? `Área ${filterArea}` : 'Todo el Equipo Wohrx'}
+                  </p>
+                  <p className="text-xs text-[#003F9B] font-semibold mt-0.5">
+                    {collaboratorSummary.length}{' '}
+                    {collaboratorSummary.length === 1
+                      ? 'colaborador con actividad'
+                      : 'colaboradores con actividad'}
+                  </p>
+                </>
+              )}
             </div>
-            <div className="text-right">
+            <div className="sm:text-right">
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">
                 Estado del Control
               </span>
@@ -132,83 +262,177 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                 Registros de Tiempo Auditados
               </div>
-              <p className="text-xs text-slate-500 mt-1">Supervisión: Mario Tabares (Administrador)</p>
+              <p className="text-xs text-slate-600 mt-1">
+                Supervisión: Mario Tabares (Administrador)
+              </p>
+              {isIndividualReport && currentUser.id !== subjectUser.id && (
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Emitido desde sesión de: {currentUser.name}
+                </p>
+              )}
             </div>
           </div>
 
-          {/* KPI Summary Boxes (Zero billing, pure hours) */}
-          <div className="grid grid-cols-3 gap-4 mb-8">
+          {/* KPI Summary Boxes */}
+          <div className={`grid grid-cols-2 ${isIndividualReport ? 'sm:grid-cols-4' : 'sm:grid-cols-3'} gap-4 mb-8`}>
             <div className="p-4 border border-slate-200 rounded-lg bg-white">
-              <p className="text-xs text-slate-500 uppercase tracking-wider">Total Tiempo Dedicado</p>
-              <p className="text-2xl font-bold font-mono text-slate-900 mt-1">{formatDurationHuman(totalMinutes)}</p>
-              <p className="text-[11px] text-slate-500 font-mono">({totalHours}h decimales)</p>
+              <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                Total Tiempo Dedicado
+              </p>
+              <p className="text-2xl font-bold font-mono text-slate-900 mt-1">
+                {formatSecondsToHuman(totalSeconds)}
+              </p>
+              <p className="text-[11px] text-slate-500 font-mono">
+                ({totalHours}h decimales)
+              </p>
             </div>
+
+            {isIndividualReport && (
+              <div className="p-4 border border-slate-200 rounded-lg bg-white">
+                <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1">
+                  <Target className="w-3.5 h-3.5 text-[#003F9B]" />
+                  Meta Diaria (≥ 2h)
+                </p>
+                <p className="text-2xl font-bold font-mono text-emerald-600 mt-1">
+                  {daysMeetingDailyGoal} / {activeDaysCount}
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  {activeDaysCount === 1 ? 'día trabajado' : 'días con meta cumplida'}
+                </p>
+              </div>
+            )}
+
             <div className="p-4 border border-slate-200 rounded-lg bg-white">
-              <p className="text-xs text-slate-500 uppercase tracking-wider">Bloques de Trabajo</p>
-              <p className="text-2xl font-bold font-mono text-[#003F9B] mt-1">{entries.length}</p>
+              <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                Bloques de Trabajo
+              </p>
+              <p className="text-2xl font-bold font-mono text-[#003F9B] mt-1">
+                {entries.length}
+              </p>
+              <p className="text-[11px] text-slate-500">
+                en {activeDaysCount} {activeDaysCount === 1 ? 'día' : 'días'}
+              </p>
             </div>
+
             <div className="p-4 border border-slate-200 rounded-lg bg-white">
-              <p className="text-xs text-slate-500 uppercase tracking-wider">Proyectos con Actividad</p>
-              <p className="text-2xl font-bold font-mono text-emerald-600 mt-1">
+              <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                Proyectos Activos
+              </p>
+              <p className="text-2xl font-bold font-mono text-[#5E47DF] mt-1">
                 {projectBreakdown.length}
+              </p>
+              <p className="text-[11px] text-slate-500">
+                con registros en período
               </p>
             </div>
           </div>
 
-          {/* Area Summary Breakdown */}
-          <div className="mb-6">
-            <h4 className="text-sm font-bold uppercase tracking-wider text-slate-700 mb-3 border-b border-slate-200 pb-2">
-              Horas Acumuladas por Área
-            </h4>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {areaBreakdown.map((item) => (
-                <div key={item.area} className="p-3 bg-slate-50 border border-slate-200 rounded-lg">
-                  <p className="text-xs text-slate-500 uppercase font-semibold">{item.area}</p>
-                  <p className="text-lg font-bold font-mono text-slate-900 mt-1">{formatDurationHuman(item.minutes)}</p>
-                  <p className="text-[11px] text-slate-400">{item.hours}h · {item.count} tareas</p>
-                </div>
-              ))}
+          {/* Collaborator Summary Table (only when viewing team/multiple users) */}
+          {!isIndividualReport && collaboratorSummary.length > 0 && (
+            <div className="mb-8">
+              <h4 className="text-sm font-bold uppercase tracking-wider text-slate-700 mb-3 border-b border-slate-200 pb-2">
+                Resumen por Colaborador
+              </h4>
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-600 bg-slate-50">
+                    <th className="py-2 px-3 font-semibold">Colaborador</th>
+                    <th className="py-2 px-3 font-semibold">Área</th>
+                    <th className="py-2 px-3 font-semibold text-center">Días</th>
+                    <th className="py-2 px-3 font-semibold text-center">Tareas</th>
+                    <th className="py-2 px-3 font-semibold text-right">Tiempo Total</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {collaboratorSummary.map((col) => {
+                    const colHours = minutesToDecimalHours(col.seconds / 60);
+                    return (
+                      <tr key={col.name}>
+                        <td className="py-2 px-3 font-semibold text-slate-900">{col.name}</td>
+                        <td className="py-2 px-3 text-slate-600">{col.area}</td>
+                        <td className="py-2 px-3 text-center font-mono">{col.days.size}</td>
+                        <td className="py-2 px-3 text-center font-mono">{col.count}</td>
+                        <td className="py-2 px-3 text-right font-mono font-bold text-[#003F9B]">
+                          {formatSecondsToHuman(col.seconds)}{' '}
+                          <span className="text-slate-400 font-normal text-[11px]">
+                            ({colHours}h)
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
-          </div>
+          )}
+
+          {/* Area Summary Breakdown (shown for multi-area reports) */}
+          {!isIndividualReport && areaBreakdown.length > 0 && (
+            <div className="mb-6">
+              <h4 className="text-sm font-bold uppercase tracking-wider text-slate-700 mb-3 border-b border-slate-200 pb-2">
+                Horas Acumuladas por Área
+              </h4>
+              <div
+                className={`grid grid-cols-2 ${
+                  areaBreakdown.length > 4 ? 'sm:grid-cols-3' : 'sm:grid-cols-4'
+                } gap-3`}
+              >
+                {areaBreakdown.map((item) => (
+                  <div key={item.area} className="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                    <p className="text-xs text-slate-500 uppercase font-semibold">{item.area}</p>
+                    <p className="text-lg font-bold font-mono text-slate-900 mt-1">
+                      {formatSecondsToHuman(item.seconds)}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      {item.hours}h · {item.count} tareas
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Project Summary Breakdown */}
-          <div className="mb-8">
-            <h4 className="text-sm font-bold uppercase tracking-wider text-slate-700 mb-3 border-b border-slate-200 pb-2">
-              Horas por Proyecto
-            </h4>
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="border-b border-slate-200 text-slate-500 bg-slate-50">
-                  <th className="py-2 px-3 font-semibold">Proyecto</th>
-                  <th className="py-2 px-3 font-semibold">Área</th>
-                  <th className="py-2 px-3 font-semibold text-center">Registros</th>
-                  <th className="py-2 px-3 font-semibold text-right">Tiempo Dedicado</th>
-                  <th className="py-2 px-3 font-semibold text-right">% del Total</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {projectBreakdown.map((item) => (
-                  <tr key={item.project.id} className="hover:bg-slate-50">
-                    <td className="py-2.5 px-3 font-medium text-slate-900 flex items-center gap-2">
-                      <span
-                        className="w-2.5 h-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: item.project.color }}
-                      />
-                      {item.project.name}
-                    </td>
-                    <td className="py-2.5 px-3 text-slate-600">{item.project.area}</td>
-                    <td className="py-2.5 px-3 text-center font-mono">{item.entriesCount}</td>
-                    <td className="py-2.5 px-3 text-right font-mono font-medium">
-                      {formatDurationHuman(item.minutes)} <span className="text-slate-400 font-normal text-[11px]">({item.hours}h)</span>
-                    </td>
-                    <td className="py-2.5 px-3 text-right font-mono text-slate-600">
-                      {totalHours > 0 ? Math.round((item.hours / totalHours) * 100) : 0}%
-                    </td>
+          {projectBreakdown.length > 0 && (
+            <div className="mb-8">
+              <h4 className="text-sm font-bold uppercase tracking-wider text-slate-700 mb-3 border-b border-slate-200 pb-2">
+                Horas por Proyecto / Iniciativa
+              </h4>
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-600 bg-slate-50">
+                    <th className="py-2 px-3 font-semibold">Proyecto</th>
+                    <th className="py-2 px-3 font-semibold">Área</th>
+                    <th className="py-2 px-3 font-semibold text-center">Registros</th>
+                    <th className="py-2 px-3 font-semibold text-right">Tiempo Dedicado</th>
+                    <th className="py-2 px-3 font-semibold text-right">% del Total</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {projectBreakdown.map((item) => (
+                    <tr key={item.id}>
+                      <td className="py-2.5 px-3 font-medium text-slate-900 flex items-center gap-2">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: item.color }}
+                        />
+                        {item.name}
+                      </td>
+                      <td className="py-2.5 px-3 text-slate-600">{item.area}</td>
+                      <td className="py-2.5 px-3 text-center font-mono">{item.entriesCount}</td>
+                      <td className="py-2.5 px-3 text-right font-mono font-medium">
+                        {formatSecondsToHuman(item.seconds)}{' '}
+                        <span className="text-slate-400 font-normal text-[11px]">({item.hours}h)</span>
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-mono text-slate-600">
+                        {totalSeconds > 0 ? Math.round((item.seconds / totalSeconds) * 100) : 0}%
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
           {/* Itemized Entries Log */}
           <div className="mb-10">
@@ -217,7 +441,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
             </h4>
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 text-slate-500 bg-slate-50">
+                <tr className="border-b border-slate-200 text-slate-600 bg-slate-50">
                   <th className="py-2 px-3 font-semibold">Fecha</th>
                   <th className="py-2 px-3 font-semibold">Colaborador</th>
                   <th className="py-2 px-3 font-semibold">Área</th>
@@ -227,36 +451,49 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {entries.map((entry) => {
-                  const proj = projectMap.get(entry.projectId);
-                  const hours = minutesToDecimalHours(entry.durationMinutes);
-                  return (
-                    <tr key={entry.id} className="hover:bg-slate-50 print-break-inside-avoid">
-                      <td className="py-2 px-3 font-mono text-slate-600 whitespace-nowrap">
-                        {formatDateSpanish(entry.date)}
-                      </td>
-                      <td className="py-2 px-3 font-medium text-slate-800 whitespace-nowrap">
-                        {entry.userName}
-                      </td>
-                      <td className="py-2 px-3 text-slate-600 whitespace-nowrap">
-                        {entry.userArea}
-                      </td>
-                      <td className="py-2 px-3 font-medium text-slate-800 whitespace-nowrap">
-                        {proj ? proj.name : entry.projectName || 'General'}
-                      </td>
-                      <td className="py-2 px-3 text-slate-700 max-w-xs">{entry.description || '-'}</td>
-                      <td className="py-2 px-3 text-right font-mono font-medium">
-                        <div>
-                          {formatDurationHuman(entry.durationMinutes, {
-                            seconds: entry.durationSeconds,
-                            showSeconds: Boolean(entry.durationSeconds && entry.durationSeconds % 60 > 0),
-                          })}
-                        </div>
-                        <div className="text-[10px] text-slate-400 font-normal">({hours}h)</div>
-                      </td>
-                    </tr>
-                  );
-                })}
+                {sortedEntries.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-6 text-center text-slate-500">
+                      No se encontraron actividades registradas en este período.
+                    </td>
+                  </tr>
+                ) : (
+                  sortedEntries.map((entry) => {
+                    const proj =
+                      projectById.get(entry.projectId) ||
+                      projectByName.get((entry.projectName || '').toLowerCase());
+                    const sec = getEntrySeconds(entry);
+                    const hours = minutesToDecimalHours(entry.durationMinutes);
+                    return (
+                      <tr key={entry.id} className="print-break-inside-avoid">
+                        <td className="py-2 px-3 font-mono text-slate-600 whitespace-nowrap">
+                          {formatDateSpanish(entry.date)}
+                        </td>
+                        <td className="py-2 px-3 font-medium text-slate-800 whitespace-nowrap">
+                          {entry.userName}
+                        </td>
+                        <td className="py-2 px-3 text-slate-600 whitespace-nowrap">
+                          {entry.userArea}
+                        </td>
+                        <td className="py-2 px-3 font-medium text-slate-800 whitespace-nowrap">
+                          {proj ? proj.name : entry.projectName || 'General'}
+                        </td>
+                        <td className="py-2 px-3 text-slate-700 max-w-xs">
+                          {entry.description || '-'}
+                        </td>
+                        <td className="py-2 px-3 text-right font-mono font-medium">
+                          <div>
+                            {formatDurationHuman(entry.durationMinutes, {
+                              seconds: sec,
+                              showSeconds: sec % 60 > 0,
+                            })}
+                          </div>
+                          <div className="text-[10px] text-slate-400 font-normal">({hours}h)</div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
               <tfoot>
                 <tr className="border-t-2 border-slate-300 font-bold bg-slate-50">
@@ -264,8 +501,10 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                     Total Tiempo Acumulado:
                   </td>
                   <td className="py-3 px-3 text-right font-mono text-sm text-[#003F9B] font-bold">
-                    <div>{formatDurationHuman(totalMinutes)}</div>
-                    <div className="text-xs text-slate-500 font-normal">({totalHours}h)</div>
+                    <div>{formatSecondsToHuman(totalSeconds)}</div>
+                    <div className="text-xs text-slate-500 font-normal">
+                      ({totalHours}h · {totalMinutes} min)
+                    </div>
                   </td>
                 </tr>
               </tfoot>
@@ -277,11 +516,15 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
             <div>
               <div className="h-14 border-b border-dashed border-slate-300 flex items-end pb-1">
                 <span className="text-xs font-mono text-slate-400 italic">
-                  Firma del Responsable / Colaborador
+                  {isIndividualReport
+                    ? 'Firma del Colaborador'
+                    : 'Responsable de Emisión'}
                 </span>
               </div>
-              <p className="text-xs font-semibold text-slate-800 mt-2">{currentUser.name}</p>
-              <p className="text-[11px] text-slate-500">Fecha: {new Date().toLocaleDateString('es-ES')}</p>
+              <p className="text-xs font-bold text-slate-900 mt-2">{subjectUser.name}</p>
+              <p className="text-[11px] text-slate-500">
+                Área: {subjectUser.area} · Fecha: {new Date().toLocaleDateString('es-ES')}
+              </p>
             </div>
             <div>
               <div className="h-14 border-b border-dashed border-slate-300 flex items-end pb-1">
@@ -289,8 +532,12 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                   Mario Tabares - Administrador General
                 </span>
               </div>
-              <p className="text-xs font-semibold text-slate-800 mt-2">Firma de Conformidad & Aprobación</p>
-              <p className="text-[11px] text-slate-500">Planilla auditada y registrada en el sistema</p>
+              <p className="text-xs font-bold text-slate-900 mt-2">
+                Firma de Conformidad & Aprobación
+              </p>
+              <p className="text-[11px] text-slate-500">
+                Planilla auditada y registrada en el sistema
+              </p>
             </div>
           </div>
         </div>

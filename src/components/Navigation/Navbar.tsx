@@ -3,7 +3,7 @@ import { ActiveTimer, DepartmentArea, User } from '../../types';
 import { formatSecondsToDigital } from '../../utils/timeUtils';
 import { Clock, Moon, Sun, ChevronDown, Check, Shield, Cloud, CloudOff, LogOut } from 'lucide-react';
 import { WohrxLogo } from '../WohrxBrandLogo';
-import { getAreaStyle, getInitials } from '../../utils/areaStyles';
+import { getAreaStyle, getInitials, DEPARTMENT_AREAS } from '../../utils/areaStyles';
 
 interface NavbarProps {
   currentTab: 'tracker' | 'timesheets' | 'reports' | 'projects';
@@ -19,27 +19,6 @@ interface NavbarProps {
   onLogout: () => void;
   isSyncActive: boolean;
 }
-
-// Aligned with Wohrx V6 Brandbook:
-// Azul #003F9B, Magenta #FF3282, Violeta #5E47DF, Negro #141313
-const AREA_BADGES: Record<DepartmentArea, { bg: string; text: string }> = {
-  Marketing: {
-    bg: 'bg-[#FF3282]/10 dark:bg-[#FF3282]/20',
-    text: 'text-[#FF3282] dark:text-[#FF66A3] font-semibold',
-  },
-  RRHH: {
-    bg: 'bg-[#5E47DF]/10 dark:bg-[#5E47DF]/20',
-    text: 'text-[#5E47DF] dark:text-[#A78BFA] font-semibold',
-  },
-  Sistemas: {
-    bg: 'bg-[#003F9B]/10 dark:bg-[#003F9B]/20',
-    text: 'text-[#003F9B] dark:text-[#60A5FA] font-semibold',
-  },
-  Administrador: {
-    bg: 'bg-[#141313]/10 dark:bg-white/10',
-    text: 'text-[#141313] dark:text-[#FFFAF8] font-semibold',
-  },
-};
 
 export const Navbar: React.FC<NavbarProps> = ({
   currentTab,
@@ -69,7 +48,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   }, []);
 
   // Group users by area for organized switching
-  const areas: DepartmentArea[] = ['Sistemas', 'Marketing', 'RRHH', 'Administrador'];
+  const areas: DepartmentArea[] = DEPARTMENT_AREAS;
 
   return (
     <header className="no-print h-16 border-b border-[#E3E8F2] dark:border-white/10 bg-white/95 dark:bg-[#141313]/95 backdrop-blur-md sticky top-0 z-30 px-4 sm:px-8 relative shadow-2xs">
@@ -193,8 +172,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <div className="flex items-center justify-end gap-1 mt-0.5">
                   <span
                     className={`inline-block text-[10px] font-semibold px-1.5 py-0.2 rounded ${
-                      AREA_BADGES[currentUser.area].bg
-                    } ${AREA_BADGES[currentUser.area].text}`}
+                      getAreaStyle(currentUser.area).badgeClass
+                    }`}
                   >
                     {currentUser.area}
                   </span>

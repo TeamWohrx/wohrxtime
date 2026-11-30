@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { DepartmentArea, Project, TimeEntry, User } from '../../types';
 import { formatDurationHuman, minutesToDecimalHours } from '../../utils/timeUtils';
-import { getAreaStyle, getInitials } from '../../utils/areaStyles';
+import { DEPARTMENT_AREAS, getAreaStyle, getInitials } from '../../utils/areaStyles';
 import {
   FolderKanban,
   Users,
@@ -18,42 +18,49 @@ interface ProjectsViewProps {
   projects: Project[];
   allUsers: User[];
   entries: TimeEntry[];
+  currentUser?: User;
   onAddProject: (project: Omit<Project, 'id'>) => void;
   onUpdateProject: (project: Project) => void;
   onDeleteProject: (id: string) => void;
+  onDeleteUser?: (id: string) => void;
   onResetSeedData: () => void;
 }
 
 // Preset colors aligned with Wohrx V6 Brandbook
 const PRESET_COLORS = [
-  '#003F9B', // Wohrx Azul (Ancla Institucional)
-  '#FF3282', // Wohrx Magenta (Energía & Dinamismo)
-  '#5E47DF', // Wohrx Violeta (Estrategia & Liderazgo)
-  '#141313', // Wohrx Negro (Estructura)
+  '#003F9B', // Wohrx Azul (Tecnología y Proyectos Digitales)
+  '#0D9488', // Wohrx Teal (Diseño e Identidad)
+  '#FF3282', // Wohrx Magenta (Marketing y Business Development)
+  '#D97706', // Ámbar Ejecutivo (Legal, Compliance, Risk & Governance)
+  '#5E47DF', // Wohrx Violeta (RRHH y Operaciones)
+  '#141313', // Wohrx Negro (Administrador)
   '#8F9193', // Wohrx Gris (Orden & Aire)
   '#3B82F6', // Azul Digital
   '#10B981', // Esmeralda
   '#F59E0B', // Ámbar
 ];
 
-const AREAS: DepartmentArea[] = ['Marketing', 'RRHH', 'Sistemas', 'Administrador'];
+const AREAS: DepartmentArea[] = DEPARTMENT_AREAS;
 
 export const ProjectsView: React.FC<ProjectsViewProps> = ({
   projects,
   allUsers,
   entries,
+  currentUser,
   onAddProject,
   onUpdateProject,
   onDeleteProject,
+  onDeleteUser,
   onResetSeedData,
 }) => {
   const [activeTab, setActiveTab] = useState<'projects' | 'team'>('projects');
+  const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<string | null>(null);
 
   // New Project Form Modal
   const [showProjectModal, setShowProjectModal] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [projectName, setProjectName] = useState('');
-  const [projectArea, setProjectArea] = useState<DepartmentArea>('Sistemas');
+  const [projectArea, setProjectArea] = useState<DepartmentArea>('Tecnología y Proyectos Digitales');
   const [projectColor, setProjectColor] = useState(PRESET_COLORS[0]);
   const [projectBudget, setProjectBudget] = useState('80');
   const [projectDesc, setProjectDesc] = useState('');
@@ -62,7 +69,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
   const handleOpenNewProject = () => {
     setEditingProject(null);
     setProjectName('');
-    setProjectArea('Sistemas');
+    setProjectArea('Tecnología y Proyectos Digitales');
     setProjectColor(PRESET_COLORS[0]);
     setProjectBudget('80');
     setProjectDesc('');
@@ -132,7 +139,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
             Proyectos & Equipo por Áreas
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Organiza las iniciativas de Marketing, RRHH, Sistemas y consulta las horas acumuladas
+            Organiza las iniciativas de cada departamento y consulta las horas acumuladas
           </p>
         </div>
 
@@ -244,7 +251,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                     <span className={`font-semibold ${areaStyle.labelClass}`}>
                       Área: {project.area}
                     </span>
-                    <span className="text-slate-300 dark:text-white/20">·</span>
+                    <span>·</span>
                     <span className="font-mono tabular-nums">{entriesCount} registros</span>
                   </div>
 
@@ -259,7 +266,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                 <div>
                   <div className="flex items-center justify-between text-xs mb-1.5">
                     <span className="font-semibold text-slate-600 dark:text-slate-400 font-mono tabular-nums">
-                      Tiempo: {formatDurationHuman(totalMinutes)} ({totalHours}h) / {project.budgetHours}h
+                      Tiempo: {formatDurationHuman(totalMinutes)} ({totalHours}h) / {project.budgetHours}h obj.
                     </span>
                     <span
                       className={`font-mono tabular-nums font-bold ${
@@ -270,7 +277,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                     </span>
                   </div>
 
-                  <div className="w-full h-2 bg-[#EEF2F9] dark:bg-white/10 rounded-full overflow-hidden">
+                  <div className="w-full h-2 bg-[#E3E8F2] dark:bg-white/10 rounded-full overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all duration-300 ${
                         isOverBudget
@@ -284,7 +291,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                   </div>
 
                   {isOverBudget && (
-                    <p className="text-[11px] text-rose-600 font-medium flex items-center gap-1 mt-1 font-mono tabular-nums">
+                    <p className="text-[11px] text-rose-600 font-medium flex items-center gap-1 mt-1">
                       <AlertTriangle className="w-3 h-3" />
                       Superó el objetivo por {(totalHours - project.budgetHours).toFixed(1)} horas
                     </p>
@@ -304,7 +311,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
         </div>
       )}
 
-      {/* Team Members List View (The 10 requested profiles grouped by area) */}
+      {/* Team Members List View */}
       {activeTab === 'team' && (
         <div className="space-y-6">
           {AREAS.map((areaName) => {
@@ -315,7 +322,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
             return (
               <div
                 key={areaName}
-                className="relative overflow-hidden bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/10 rounded-xl shadow-xs"
+                className="bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/10 rounded-xl shadow-xs overflow-hidden"
               >
                 <div className={`h-1 w-full ${areaStyle.barClass}`} />
                 <div className="px-5 py-3 bg-[#F8FAFD] dark:bg-[#222128] border-b border-[#E3E8F2] dark:border-white/10 flex items-center justify-between">
@@ -378,6 +385,40 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                               {userEntries.length} tareas
                             </span>
                           </div>
+                          {onDeleteUser && u.role !== 'admin' && currentUser?.id !== u.id && (
+                            <div>
+                              {confirmDeleteUserId === u.id ? (
+                                <div className="flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      onDeleteUser(u.id);
+                                      setConfirmDeleteUserId(null);
+                                    }}
+                                    className="px-2.5 py-1 text-[11px] font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-md transition-colors cursor-pointer"
+                                  >
+                                    Confirmar
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteUserId(null)}
+                                    className="px-2 py-1 text-[11px] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md cursor-pointer"
+                                  >
+                                    Cancelar
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteUserId(u.id)}
+                                  className="p-1.5 text-slate-400 hover:text-rose-600 rounded-md hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
+                                  title={`Dar de baja a ${u.name} de la organización`}
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </div>
                     );
