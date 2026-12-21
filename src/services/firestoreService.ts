@@ -37,7 +37,7 @@ function cleanForFirestore<T extends Record<string, any>>(obj: T): T {
   return cleaned as T;
 }
 
-export const REMOVED_USER_IDS = new Set<string>(['user-aylen']);
+export const REMOVED_USER_IDS = new Set<string>(['user-aylen', 'user-jennifer']);
 
 export function isRemovedUser(user: Partial<User> | null | undefined): boolean {
   if (!user) return false;
@@ -47,7 +47,10 @@ export function isRemovedUser(user: Partial<User> | null | undefined): boolean {
   return (
     nameLower === 'aylen figueroa' ||
     nameLower === 'aylen' ||
-    emailLower === 'aylen.figueroa@empresa.com'
+    emailLower === 'aylen.figueroa@empresa.com' ||
+    nameLower === 'jennifer pintos' ||
+    nameLower === 'jennifer' ||
+    emailLower === 'jennifer.pintos@empresa.com'
   );
 }
 
@@ -295,7 +298,6 @@ export async function purgeRemovedUsersFromFirestore(): Promise<number> {
 const NEW_ROSTER_V2_IDS = new Set<string>([
   'user-valeria',
   'user-ivan',
-  'user-jennifer',
   'user-fiama',
   'user-betiana',
   'user-leandro',

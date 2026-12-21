@@ -123,13 +123,6 @@ export const INITIAL_USERS: User[] = [
     role: 'member',
     area: 'Tecnología y Proyectos Digitales',
   },
-  {
-    id: 'user-jennifer',
-    name: 'Jennifer Pintos',
-    email: 'jennifer.pintos@empresa.com',
-    role: 'member',
-    area: 'Tecnología y Proyectos Digitales',
-  },
 
   // Administrador
   {
