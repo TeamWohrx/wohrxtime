@@ -9,6 +9,7 @@ export const INITIAL_USERS: User[] = [
     email: 'alvaro.vargas@empresa.com',
     role: 'member',
     area: 'Marketing y Business Development',
+    legajo: 'WHX1743',
   },
   {
     id: 'user-martin',
@@ -16,6 +17,7 @@ export const INITIAL_USERS: User[] = [
     email: 'martin.wunkhaus@empresa.com',
     role: 'member',
     area: 'Marketing y Business Development',
+    legajo: 'WHX2649',
   },
   {
     id: 'user-sofia',
@@ -23,6 +25,7 @@ export const INITIAL_USERS: User[] = [
     email: 'sofia.caiguara@empresa.com',
     role: 'member',
     area: 'Marketing y Business Development',
+    legajo: 'WHXN109',
   },
 
   // Diseño e Identidad
@@ -32,6 +35,7 @@ export const INITIAL_USERS: User[] = [
     email: 'camila.correa@empresa.com',
     role: 'member',
     area: 'Diseño e Identidad',
+    legajo: 'WHX4817',
   },
   {
     id: 'user-fiama',
@@ -39,6 +43,7 @@ export const INITIAL_USERS: User[] = [
     email: 'fiama.mesa@empresa.com',
     role: 'member',
     area: 'Diseño e Identidad',
+    legajo: 'WHXN103',
   },
 
   // Legal, Compliance, Risk & Governance
@@ -48,6 +53,7 @@ export const INITIAL_USERS: User[] = [
     email: 'betiana.garnero@empresa.com',
     role: 'member',
     area: 'Legal, Compliance, Risk & Governance',
+    legajo: 'WHXN104',
   },
   {
     id: 'user-leandro',
@@ -55,6 +61,7 @@ export const INITIAL_USERS: User[] = [
     email: 'leandro.yannelli@empresa.com',
     role: 'member',
     area: 'Legal, Compliance, Risk & Governance',
+    legajo: 'WHXN106',
   },
 
   // RRHH y Operaciones
@@ -64,6 +71,7 @@ export const INITIAL_USERS: User[] = [
     email: 'zoe.padilla@empresa.com',
     role: 'member',
     area: 'RRHH y Operaciones',
+    legajo: 'WHX5631',
   },
   {
     id: 'user-malena',
@@ -71,6 +79,7 @@ export const INITIAL_USERS: User[] = [
     email: 'malena.duarte@empresa.com',
     role: 'member',
     area: 'RRHH y Operaciones',
+    legajo: 'WHX4076',
   },
   {
     id: 'user-valentin',
@@ -78,6 +87,7 @@ export const INITIAL_USERS: User[] = [
     email: 'valentin.fleitas@empresa.com',
     role: 'member',
     area: 'RRHH y Operaciones',
+    legajo: 'WHX8523',
   },
   {
     id: 'user-elizabet',
@@ -85,6 +95,7 @@ export const INITIAL_USERS: User[] = [
     email: 'elizabet.castellanos@empresa.com',
     role: 'member',
     area: 'RRHH y Operaciones',
+    legajo: 'WHXN107',
   },
   {
     id: 'user-luz',
@@ -92,6 +103,7 @@ export const INITIAL_USERS: User[] = [
     email: 'luz.torres@empresa.com',
     role: 'member',
     area: 'RRHH y Operaciones',
+    legajo: 'WHXN108',
   },
 
   // Tecnología y Proyectos Digitales
@@ -101,6 +113,7 @@ export const INITIAL_USERS: User[] = [
     email: 'eduardo.donaire@empresa.com',
     role: 'member',
     area: 'Tecnología y Proyectos Digitales',
+    legajo: 'WHX3248',
   },
   {
     id: 'user-nahir',
@@ -108,6 +121,7 @@ export const INITIAL_USERS: User[] = [
     email: 'nahir.mendoza@empresa.com',
     role: 'member',
     area: 'Tecnología y Proyectos Digitales',
+    legajo: 'WHX6915',
   },
   {
     id: 'user-valeria',
@@ -115,6 +129,7 @@ export const INITIAL_USERS: User[] = [
     email: 'valeria.fernandez@empresa.com',
     role: 'member',
     area: 'Tecnología y Proyectos Digitales',
+    legajo: 'WHXN101',
   },
   {
     id: 'user-ivan',
@@ -122,6 +137,7 @@ export const INITIAL_USERS: User[] = [
     email: 'ivan.ales@empresa.com',
     role: 'member',
     area: 'Tecnología y Proyectos Digitales',
+    legajo: 'WHXN105',
   },
 
   // Administrador
@@ -131,6 +147,14 @@ export const INITIAL_USERS: User[] = [
     email: 'mario.tabares@empresa.com',
     role: 'admin',
     area: 'Administrador',
+  },
+  {
+    id: 'user-administrador',
+    name: 'Administrador Principal',
+    email: 'administrador@wohrx.local',
+    role: 'admin',
+    area: 'Administrador',
+    legajo: 'administrador',
   },
 ];
 

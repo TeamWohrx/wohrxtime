@@ -14,8 +14,19 @@ export interface User {
   email: string;
   role: UserRole;
   area: DepartmentArea;
+  legajo?: string;
+  passwordUpdatedAt?: string;
   title?: string;
   avatar?: string;
+}
+
+export interface UserCredential {
+  legajo: string;
+  userId: string;
+  passwordHash: string;
+  mustChangePassword: boolean;
+  updatedAt: string;
+  updatedBy: string;
 }
 
 export interface Project {

@@ -155,18 +155,18 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 print:p-0 print:bg-white print:static">
       <div className="bg-white border border-slate-200 rounded-xl shadow-2xl max-w-4xl w-full max-h-[92vh] overflow-y-auto print:max-h-none print:shadow-none print:border-none print:w-full print:rounded-none">
         {/* Modal Controls Bar (hidden during printing) */}
-        <div className="no-print flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 sticky top-0 z-10">
+        <div className="no-print flex items-center justify-between p-4 border-b border-slate-200 dark:border-[#8F9193]/25 bg-slate-50 dark:bg-[#1B1A20] sticky top-0 z-10">
           <div className="flex items-center gap-2">
-            <FileText className="w-5 h-5 text-[#003F9B] dark:text-[#60A5FA]" />
+            <FileText className="w-5 h-5 text-[#003F9B] dark:text-[#A8C7FA]" />
             <div>
-              <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100">
+              <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-[#FFFAF8]">
                 {isIndividualReport
                   ? `Reporte Individual: ${subjectUser.name}`
                   : filterArea !== 'all'
                   ? `Reporte de Área: ${filterArea}`
                   : 'Vista Previa de Informe de Horas y Productividad'}
               </h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] text-slate-500 dark:text-[#A9ABAE]">
                 Período: {dateRangeLabel} {dateRangeDates ? `(${dateRangeDates})` : ''}
               </p>
             </div>
@@ -174,14 +174,14 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={handlePrint}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-bold text-white bg-[#003F9B] hover:bg-[#00327D] rounded-lg transition-all cursor-pointer shadow-sm active:scale-[0.98]"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-bold text-white bg-[#003F9B] hover:bg-[#00327D] dark:hover:bg-[#5E47DF] rounded-lg transition-all cursor-pointer shadow-sm active:scale-[0.98]"
             >
               <Printer className="w-4 h-4" />
               Imprimir o Guardar como PDF
             </button>
             <button
               onClick={onClose}
-              className="p-2 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              className="p-2 text-slate-500 hover:text-slate-700 dark:text-[#A9ABAE] dark:hover:text-[#FFFAF8] rounded-lg hover:bg-slate-100 dark:hover:bg-[#222128] transition-colors cursor-pointer"
               aria-label="Cerrar modal"
             >
               <X className="w-5 h-5" />
@@ -189,60 +189,66 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
           </div>
         </div>
 
-        {/* Printable Paper Canvas (ALWAYS white background & dark text for true PDF preview) */}
-        <div className="bg-white p-8 sm:p-12 text-slate-900 print:text-black print:p-0">
+        {/* Printable Paper Canvas (warm white Wohrx stationery with #141313 text) */}
+        <div className="bg-[#FFFAF8] p-8 sm:p-12 text-[#141313] print:bg-white print:text-[#141313] print:p-0">
+          {/* Brand Gradient Accent Strip */}
+          <div className="h-1 w-full bg-gradient-to-r from-[#003F9B] via-[#5E47DF] to-[#FF3282] rounded-full mb-6" />
+
           {/* Header */}
-          <div className="flex justify-between items-start border-b-2 border-[#003F9B] pb-6 mb-6">
+          <div className="flex justify-between items-start border-b border-[#8F9193]/40 pb-6 mb-6">
             <div>
-              <div className="mb-2">
+              <div className="mb-2.5">
                 <WohrxLogo size="lg" variant="blue" showSubtitle />
               </div>
-              <p className="text-xs text-slate-600 font-medium">
-                Wohrx Group | Buenos Aires, Argentina. Documento Oficial 2026
+              <p className="text-xs text-[#5C5E60] font-medium">
+                Wohrx Group | Buenos Aires, Argentina · Documento Oficial 2026
               </p>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Reporte de Horas Trabajadas y Control de Gestión Interna • ID: WX-HORAS-{Date.now().toString().slice(-6)}
+              <p className="text-xs text-[#8F9193] mt-0.5 tabular-nums">
+                Reporte de Horas y Control de Gestión Interna · ID: WX-HORAS-{Date.now().toString().slice(-6)}
               </p>
             </div>
             <div className="text-right">
-              <span className="inline-block px-3 py-1 bg-[#003F9B]/10 text-[#003F9B] text-xs font-bold rounded-md uppercase tracking-wider mb-2">
-                {isIndividualReport
-                  ? 'Reporte Individual'
-                  : filterArea !== 'all'
-                  ? `Área ${filterArea}`
-                  : 'Reporte de Equipo'}
-              </span>
-              <p className="text-sm font-semibold text-slate-900">
+              <div className="inline-flex items-center gap-2 mb-1.5">
+                <span className="w-1.5 h-3.5 rounded-[2px] bg-[#FF3282]" aria-hidden="true" />
+                <span className="text-xs font-bold text-[#003F9B] uppercase tracking-[0.12em]">
+                  {isIndividualReport
+                    ? 'Reporte Individual'
+                    : filterArea !== 'all'
+                    ? `Área ${filterArea}`
+                    : 'Reporte de Equipo'}
+                </span>
+              </div>
+              <p className="text-sm font-semibold text-[#141313]">
                 Período: {dateRangeLabel}
               </p>
               {dateRangeDates && (
-                <p className="text-xs font-mono text-slate-600">{dateRangeDates}</p>
+                <p className="text-xs font-mono tabular-nums text-[#5C5E60]">{dateRangeDates}</p>
               )}
-              <p className="text-xs text-slate-500 mt-0.5">
-                Emisión: {new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
+              <p className="text-xs text-[#8F9193] mt-0.5">
+                Emisión: {new Date().toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' })}
               </p>
             </div>
           </div>
 
           {/* User / Subject Info */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-4 bg-slate-50 border border-slate-200 rounded-lg mb-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-5 bg-[#F5F7FB] border border-[#8F9193]/25 rounded-lg mb-8">
             <div>
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">
+              <span className="text-[11px] font-semibold text-[#8F9193] uppercase tracking-[0.1em] block mb-1">
                 {isIndividualReport ? 'Colaborador Evaluado' : 'Alcance del Reporte'}
               </span>
               {isIndividualReport ? (
                 <>
-                  <p className="text-lg font-bold text-slate-900">{subjectUser.name}</p>
+                  <p className="text-lg font-bold text-[#141313]">{subjectUser.name}</p>
                   <p className="text-xs text-[#003F9B] font-semibold mt-0.5">
                     Área: {subjectUser.area}
                   </p>
-                  <p className="text-[11px] text-slate-500 font-mono mt-0.5">
+                  <p className="text-[11px] text-[#5C5E60] font-mono mt-0.5">
                     {subjectUser.email}
                   </p>
                 </>
               ) : (
                 <>
-                  <p className="text-lg font-bold text-slate-900">
+                  <p className="text-lg font-bold text-[#141313]">
                     {filterArea !== 'all' ? `Área ${filterArea}` : 'Todo el Equipo Wohrx'}
                   </p>
                   <p className="text-xs text-[#003F9B] font-semibold mt-0.5">
@@ -289,24 +295,24 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
 
             {isIndividualReport && (
               <div className="p-4 border border-slate-200 rounded-lg bg-white">
-                <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1">
+                <p className="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
                   <Target className="w-3.5 h-3.5 text-[#003F9B]" />
-                  Meta Diaria (≥ 2h)
+                  Meta diaria (≥ 2 h)
                 </p>
-                <p className="text-2xl font-bold font-mono text-emerald-600 mt-1">
+                <p className="text-2xl font-bold font-mono tabular-nums text-emerald-600 mt-1">
                   {daysMeetingDailyGoal} / {activeDaysCount}
                 </p>
                 <p className="text-[11px] text-slate-500">
-                  {activeDaysCount === 1 ? 'día trabajado' : 'días con meta cumplida'}
+                  {daysMeetingDailyGoal === 1 ? 'día con meta cumplida' : 'días con meta cumplida'}
                 </p>
               </div>
             )}
 
             <div className="p-4 border border-slate-200 rounded-lg bg-white">
-              <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                Bloques de Trabajo
+              <p className="text-[11px] font-semibold text-slate-500">
+                Bloques de trabajo
               </p>
-              <p className="text-2xl font-bold font-mono text-[#003F9B] mt-1">
+              <p className="text-2xl font-bold font-mono tabular-nums text-[#003F9B] mt-1">
                 {entries.length}
               </p>
               <p className="text-[11px] text-slate-500">
@@ -315,14 +321,14 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
             </div>
 
             <div className="p-4 border border-slate-200 rounded-lg bg-white">
-              <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                Proyectos Activos
+              <p className="text-[11px] font-semibold text-slate-500">
+                Proyectos activos
               </p>
-              <p className="text-2xl font-bold font-mono text-[#5E47DF] mt-1">
+              <p className="text-2xl font-bold font-mono tabular-nums text-[#5E47DF] mt-1">
                 {projectBreakdown.length}
               </p>
               <p className="text-[11px] text-slate-500">
-                con registros en período
+                con registros en el período
               </p>
             </div>
           </div>
@@ -497,13 +503,13 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
               </tbody>
               <tfoot>
                 <tr className="border-t-2 border-slate-300 font-bold bg-slate-50">
-                  <td colSpan={5} className="py-3 px-3 text-right uppercase">
-                    Total Tiempo Acumulado:
+                  <td colSpan={5} className="py-3 px-3 text-right">
+                    Total de tiempo acumulado:
                   </td>
-                  <td className="py-3 px-3 text-right font-mono text-sm text-[#003F9B] font-bold">
+                  <td className="py-3 px-3 text-right font-mono tabular-nums text-sm text-[#003F9B] font-bold">
                     <div>{formatSecondsToHuman(totalSeconds)}</div>
                     <div className="text-xs text-slate-500 font-normal">
-                      ({totalHours}h · {totalMinutes} min)
+                      ({totalHours} h · {totalMinutes} min)
                     </div>
                   </td>
                 </tr>
@@ -523,20 +529,20 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
               </div>
               <p className="text-xs font-bold text-slate-900 mt-2">{subjectUser.name}</p>
               <p className="text-[11px] text-slate-500">
-                Área: {subjectUser.area} · Fecha: {new Date().toLocaleDateString('es-ES')}
+                Área: {subjectUser.area} · Fecha: {new Date().toLocaleDateString('es-AR')}
               </p>
             </div>
             <div>
               <div className="h-14 border-b border-dashed border-slate-300 flex items-end pb-1">
                 <span className="text-xs font-mono text-slate-400 italic">
-                  Mario Tabares - Administrador General
+                  Mario Tabares — Administrador general
                 </span>
               </div>
               <p className="text-xs font-bold text-slate-900 mt-2">
-                Firma de Conformidad & Aprobación
+                Firma de conformidad y aprobación
               </p>
               <p className="text-[11px] text-slate-500">
-                Planilla auditada y registrada en el sistema
+                Planilla auditada y registrada en el sistema.
               </p>
             </div>
           </div>

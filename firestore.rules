@@ -16,7 +16,21 @@ service cloud.firestore {
         data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
         data.email is string && data.email.size() > 0 && data.email.size() <= 150 &&
         data.role in ['member', 'admin'] &&
-        data.area in ['Diseño e Identidad', 'Marketing y Business Development', 'Tecnología y Proyectos Digitales', 'Legal, Compliance, Risk & Governance', 'RRHH y Operaciones', 'Administrador'];
+        data.area in ['Diseño e Identidad', 'Marketing y Business Development', 'Tecnología y Proyectos Digitales', 'Legal, Compliance, Risk & Governance', 'RRHH y Operaciones', 'Administrador'] &&
+        (!('legajo' in data) || (data.legajo is string && data.legajo.size() > 0 && data.legajo.size() <= 40 && data.legajo.matches('^[a-zA-Z0-9_\\-]+$'))) &&
+        (!('passwordHash' in data) || (data.passwordHash is string && data.passwordHash.size() > 20 && data.passwordHash.size() <= 256 && data.passwordHash.matches('^pbkdf2\\$[0-9]+\\$[a-fA-F0-9]+\\$[a-fA-F0-9]+$'))) &&
+        (!('passwordUpdatedAt' in data) || (data.passwordUpdatedAt is string && data.passwordUpdatedAt.size() <= 40));
+    }
+
+    function isValidUserCredential(data) {
+      return data.keys().hasAll(['legajo', 'userId', 'passwordHash', 'mustChangePassword', 'updatedAt', 'updatedBy']) &&
+        data.keys().hasOnly(['legajo', 'userId', 'passwordHash', 'mustChangePassword', 'updatedAt', 'updatedBy']) &&
+        data.legajo is string && data.legajo.size() > 0 && data.legajo.size() <= 40 && data.legajo.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128 &&
+        data.passwordHash is string && data.passwordHash.size() > 20 && data.passwordHash.size() <= 256 && data.passwordHash.matches('^pbkdf2\\$[0-9]+\\$[a-fA-F0-9]+\\$[a-fA-F0-9]+$') &&
+        data.mustChangePassword is bool &&
+        data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 40 &&
+        data.updatedBy is string && data.updatedBy.size() > 0 && data.updatedBy.size() <= 100;
     }
 
     function isValidProject(data) {
@@ -63,8 +77,16 @@ service cloud.firestore {
     // Users collection
     match /users/{userId} {
       allow read: if true;
-      allow create, update: if isValidUser(incoming());
-      allow delete: if true;
+      allow create, update: if isValidId(userId) && isValidUser(incoming());
+      allow delete: if isValidId(userId);
+    }
+
+    // Salted credential hashes keyed by normalized legajo (no collection listing)
+    match /userCredentials/{legajoKey} {
+      allow get: if isValidId(legajoKey);
+      allow list: if false;
+      allow create, update: if isValidId(legajoKey) && isValidUserCredential(incoming());
+      allow delete: if isValidId(legajoKey);
     }
 
     // Projects collection

@@ -26,10 +26,15 @@ import {
   CheckCircle2,
   Target,
   ChevronDown,
-  ChevronUp,
+  ChevronLeft,
+  ChevronRight,
+  Calendar,
+  Check,
+  X,
+  Trophy,
   User as UserIcon,
 } from 'lucide-react';
-import { DEPARTMENT_AREAS, getAreaStyle, getInitials } from '../../utils/areaStyles';
+import { AREA_COLORS, DEPARTMENT_AREAS, getAreaStyle, getInitials } from '../../utils/areaStyles';
 
 interface TimeTrackerViewProps {
   timer: ActiveTimer;
@@ -41,11 +46,14 @@ interface TimeTrackerViewProps {
   entries: TimeEntry[];
   projects: Project[];
   currentUser: User;
+  authenticatedUser?: User;
   allUsers?: User[];
   onSelectUser?: (user: User) => void;
   onAddManualEntry: (entry: Omit<TimeEntry, 'id' | 'createdAt'>) => void;
   onDeleteEntry: (id: string) => void;
   onUpdateEntry: (entry: TimeEntry) => void;
+  onAddProject?: (project: Omit<Project, 'id'>) => void;
+  onDeleteProject?: (id: string) => void;
 }
 
 const COMMON_AREAS: DepartmentArea[] = DEPARTMENT_AREAS;
@@ -60,11 +68,14 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
   entries,
   projects,
   currentUser,
+  authenticatedUser,
   allUsers,
   onSelectUser,
   onAddManualEntry,
   onDeleteEntry,
   onUpdateEntry,
+  onAddProject,
+  onDeleteProject,
 }) => {
   const [activeMode, setActiveMode] = useState<'timer' | 'manual'>('timer');
 
@@ -92,19 +103,61 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
   // Search & filter
   const [searchQuery, setSearchQuery] = useState('');
   const [filterProject, setFilterProject] = useState('all');
-  const [filterUser, setFilterUser] = useState('all');
+  const [filterUser, setFilterUser] = useState('my_entries');
 
   // Team profiles panel toggle, area filter, date selection & view mode
   const todayStr = toISODateString(new Date());
+  const currentWeekMonday = getMondayOfWeek(todayStr);
+  const currentWeekStartStr = toISODateString(currentWeekMonday);
+  const currentWeekEndStr = getWeekDays(currentWeekMonday)[6].dateStr;
   const yesterdayStr = (() => {
     const y = new Date();
     y.setDate(y.getDate() - 1);
     return toISODateString(y);
   })();
-  const [showTeamProfilesPanel, setShowTeamProfilesPanel] = useState(true);
-  const [panelAreaFilter, setPanelAreaFilter] = useState('all');
+
+  // Bottom entries list period filter (defaults to current week; updates automatically week by week)
+  const [entriesPeriodMode, setEntriesPeriodMode] = useState<'week' | 'day' | 'month' | 'range' | 'all'>('week');
+  const [entriesWeekDate, setEntriesWeekDate] = useState<string>(todayStr);
+  const [entriesDayDate, setEntriesDayDate] = useState<string>(todayStr);
+  const [entriesMonth, setEntriesMonth] = useState<string>(todayStr.slice(0, 7));
+  const [entriesRangeStart, setEntriesRangeStart] = useState<string>(currentWeekStartStr);
+  const [entriesRangeEnd, setEntriesRangeEnd] = useState<string>(todayStr);
+
+  const [selectedPanelAreas, setSelectedPanelAreas] = useState<DepartmentArea[]>([]);
+  const [showAreaFilterDropdown, setShowAreaFilterDropdown] = useState(false);
+  const areaFilterDropdownRef = React.useRef<HTMLDivElement>(null);
   const [panelSelectedDate, setPanelSelectedDate] = useState<string>(todayStr);
   const [panelViewMode, setPanelViewMode] = useState<'day' | 'week'>('day');
+
+  const togglePanelArea = (area: DepartmentArea) => {
+    setSelectedPanelAreas((prev) =>
+      prev.includes(area) ? prev.filter((a) => a !== area) : [...prev, area]
+    );
+  };
+
+  React.useEffect(() => {
+    if (!showAreaFilterDropdown) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        areaFilterDropdownRef.current &&
+        !areaFilterDropdownRef.current.contains(event.target as Node)
+      ) {
+        setShowAreaFilterDropdown(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setShowAreaFilterDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showAreaFilterDropdown]);
 
   // Edit entry modal state
   const [editingEntry, setEditingEntry] = useState<TimeEntry | null>(null);
@@ -118,13 +171,241 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
     ])
   ).filter(Boolean);
 
+  // Dropdown state for top "Proyecto o Área" searchable combobox
+  const [showProjectDropdown, setShowProjectDropdown] = useState(false);
+  const [projectSearchQuery, setProjectSearchQuery] = useState('');
+  const [pendingDeleteProjectId, setPendingDeleteProjectId] = useState<string | null>(null);
+  const projectDropdownRef = React.useRef<HTMLDivElement>(null);
+  const projectSearchInputRef = React.useRef<HTMLInputElement>(null);
+
+  const normalizeSearch = (value: string) =>
+    value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+
+  const customProjects = projects.filter(
+    (p) => !COMMON_AREAS.includes(p.name as DepartmentArea)
+  );
+  const isSelectedCommonArea = COMMON_AREAS.includes(projectNameInput as DepartmentArea);
+  const matchedCustomProject = customProjects.find((p) => p.name === projectNameInput);
+
+  const normalizedProjectQuery = normalizeSearch(projectSearchQuery);
+  const filteredAreas = normalizedProjectQuery
+    ? COMMON_AREAS.filter((areaName) =>
+        normalizeSearch(areaName).includes(normalizedProjectQuery)
+      )
+    : COMMON_AREAS;
+  const filteredCustomProjects = normalizedProjectQuery
+    ? customProjects.filter((p) =>
+        normalizeSearch(p.name).includes(normalizedProjectQuery)
+      )
+    : customProjects;
+
+  const trimmedProjectQuery = projectSearchQuery.trim();
+  const hasExactMatch =
+    Boolean(normalizedProjectQuery) &&
+    (COMMON_AREAS.some((areaName) => normalizeSearch(areaName) === normalizedProjectQuery) ||
+      customProjects.some((p) => normalizeSearch(p.name) === normalizedProjectQuery));
+
+  const handleSelectProjectOption = (name: string) => {
+    setProjectNameInput(name);
+    setProjectSearchQuery('');
+    setPendingDeleteProjectId(null);
+    setShowProjectDropdown(false);
+  };
+
+  const handleConfirmDeleteProject = (project: Project) => {
+    onDeleteProject?.(project.id);
+    if (projectNameInput === project.name) {
+      setProjectNameInput(currentUser.area);
+    }
+    setPendingDeleteProjectId(null);
+  };
+
+  const handleCreateCustomProject = () => {
+    if (!trimmedProjectQuery) return;
+    const existingArea = COMMON_AREAS.find(
+      (a) => normalizeSearch(a) === normalizedProjectQuery
+    );
+    if (existingArea) {
+      handleSelectProjectOption(existingArea);
+      return;
+    }
+    const existingProj = customProjects.find(
+      (p) => normalizeSearch(p.name) === normalizedProjectQuery
+    );
+    if (existingProj) {
+      handleSelectProjectOption(existingProj.name);
+      return;
+    }
+
+    if (onAddProject) {
+      onAddProject({
+        name: trimmedProjectQuery,
+        area: currentUser.area,
+        color: AREA_COLORS[currentUser.area] || '#5E47DF',
+        budgetHours: 0,
+        status: 'active',
+      });
+    }
+    handleSelectProjectOption(trimmedProjectQuery);
+  };
+
+  // Dropdown state for Manual Entry "Proyecto o área" searchable combobox
+  const [showManualProjectDropdown, setShowManualProjectDropdown] = useState(false);
+  const [manualProjectSearchQuery, setManualProjectSearchQuery] = useState('');
+  const [manualPendingDeleteProjectId, setManualPendingDeleteProjectId] = useState<string | null>(null);
+  const manualProjectDropdownRef = React.useRef<HTMLDivElement>(null);
+  const manualProjectSearchInputRef = React.useRef<HTMLInputElement>(null);
+
+  const isManualSelectedCommonArea = COMMON_AREAS.includes(manualProjectInput as DepartmentArea);
+  const matchedManualCustomProject = customProjects.find((p) => p.name === manualProjectInput);
+
+  const normalizedManualProjectQuery = normalizeSearch(manualProjectSearchQuery);
+  const filteredManualAreas = normalizedManualProjectQuery
+    ? COMMON_AREAS.filter((areaName) =>
+        normalizeSearch(areaName).includes(normalizedManualProjectQuery)
+      )
+    : COMMON_AREAS;
+  const filteredManualCustomProjects = normalizedManualProjectQuery
+    ? customProjects.filter((p) =>
+        normalizeSearch(p.name).includes(normalizedManualProjectQuery)
+      )
+    : customProjects;
+
+  const trimmedManualProjectQuery = manualProjectSearchQuery.trim();
+  const hasManualExactMatch =
+    Boolean(normalizedManualProjectQuery) &&
+    (COMMON_AREAS.some((areaName) => normalizeSearch(areaName) === normalizedManualProjectQuery) ||
+      customProjects.some((p) => normalizeSearch(p.name) === normalizedManualProjectQuery));
+
+  const handleSelectManualProjectOption = (name: string) => {
+    setManualProjectInput(name);
+    setManualProjectSearchQuery('');
+    setManualPendingDeleteProjectId(null);
+    setShowManualProjectDropdown(false);
+  };
+
+  const handleConfirmDeleteManualProject = (project: Project) => {
+    onDeleteProject?.(project.id);
+    if (manualProjectInput === project.name) {
+      const selectedManualUser = (allUsers && allUsers.length > 0 ? allUsers : [currentUser]).find(
+        (u) => u.id === manualUserId
+      );
+      setManualProjectInput(selectedManualUser?.area || currentUser.area);
+    }
+    setManualPendingDeleteProjectId(null);
+  };
+
+  const handleCreateManualCustomProject = () => {
+    if (!trimmedManualProjectQuery) return;
+    const existingArea = COMMON_AREAS.find(
+      (a) => normalizeSearch(a) === normalizedManualProjectQuery
+    );
+    if (existingArea) {
+      handleSelectManualProjectOption(existingArea);
+      return;
+    }
+    const existingProj = customProjects.find(
+      (p) => normalizeSearch(p.name) === normalizedManualProjectQuery
+    );
+    if (existingProj) {
+      handleSelectManualProjectOption(existingProj.name);
+      return;
+    }
+
+    if (onAddProject) {
+      const selectedManualUser = (allUsers && allUsers.length > 0 ? allUsers : [currentUser]).find(
+        (u) => u.id === manualUserId
+      );
+      const targetArea = selectedManualUser?.area || currentUser.area;
+      onAddProject({
+        name: trimmedManualProjectQuery,
+        area: targetArea,
+        color: AREA_COLORS[targetArea] || '#5E47DF',
+        budgetHours: 0,
+        status: 'active',
+      });
+    }
+    handleSelectManualProjectOption(trimmedManualProjectQuery);
+  };
+
   // Sync inputs with running timer if any
   React.useEffect(() => {
     if (timer.isRunning) {
       setDescription(timer.description);
       setProjectNameInput(timer.projectName);
+      setShowProjectDropdown(false);
+      setProjectSearchQuery('');
+      setPendingDeleteProjectId(null);
     }
   }, [timer.isRunning, timer.description, timer.projectName]);
+
+  // Focus search box when dropdown opens; close on outside click or Escape
+  React.useEffect(() => {
+    if (!showProjectDropdown) return;
+    const focusTimer = window.setTimeout(() => {
+      projectSearchInputRef.current?.focus();
+    }, 0);
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        projectDropdownRef.current &&
+        !projectDropdownRef.current.contains(event.target as Node)
+      ) {
+        setShowProjectDropdown(false);
+        setProjectSearchQuery('');
+        setPendingDeleteProjectId(null);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setShowProjectDropdown(false);
+        setProjectSearchQuery('');
+        setPendingDeleteProjectId(null);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showProjectDropdown]);
+
+  // Focus manual search box when dropdown opens; close on outside click or Escape
+  React.useEffect(() => {
+    if (!showManualProjectDropdown) return;
+    const focusTimer = window.setTimeout(() => {
+      manualProjectSearchInputRef.current?.focus();
+    }, 0);
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        manualProjectDropdownRef.current &&
+        !manualProjectDropdownRef.current.contains(event.target as Node)
+      ) {
+        setShowManualProjectDropdown(false);
+        setManualProjectSearchQuery('');
+        setManualPendingDeleteProjectId(null);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setShowManualProjectDropdown(false);
+        setManualProjectSearchQuery('');
+        setManualPendingDeleteProjectId(null);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showManualProjectDropdown]);
 
   const handleStart = () => {
     const finalProject = projectNameInput.trim() || currentUser.area;
@@ -249,14 +530,100 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
   const teamTotalTodayHours = minutesToDecimalHours(teamTotalTodayMinutes);
   const usersCompletedGoalCount = teamUsersTodayStats.filter((s) => s.isGoalMet).length;
 
-  // Perfiles filtrados para el panel de colaboradores
-  const displayedProfiles = teamUsersTodayStats.filter((item) => {
-    if (panelAreaFilter !== 'all' && item.user.area !== panelAreaFilter) return false;
+  // Logged-in user (who signed in with legajo & password)
+  const loggedInUser = authenticatedUser || currentUser;
+
+  // Overall ranking sorted descending: most loaded hours first, fewest last
+  const rankedAllUsersStats = [...teamUsersTodayStats].sort((a, b) => {
+    if (b.minutes !== a.minutes) return b.minutes - a.minutes;
+    if (b.runningLiveSeconds !== a.runningLiveSeconds) {
+      return b.runningLiveSeconds - a.runningLiveSeconds;
+    }
+    return a.user.name.localeCompare(b.user.name, 'es');
+  });
+
+  const loggedInUserStat =
+    rankedAllUsersStats.find((item) => item.user.id === loggedInUser.id) || {
+      user: loggedInUser,
+      entriesCount: 0,
+      minutes: 0,
+      hours: 0,
+      progress: 0,
+      isGoalMet: false,
+      hasRunningTimer: false,
+      runningLiveSeconds: 0,
+    };
+
+  const loggedInUserRank =
+    rankedAllUsersStats.findIndex((item) => item.user.id === loggedInUser.id) + 1;
+
+  // Full team ranking shown on the right side (includes all users, filtered by selected areas, ordered descending)
+  const rankingUsers = rankedAllUsersStats.filter((item) => {
+    if (selectedPanelAreas.length > 0 && !selectedPanelAreas.includes(item.user.area)) {
+      return false;
+    }
     return true;
   });
 
-  // Filtered entries list
+  // Active period bounds for bottom entries list
+  const entriesWeekMonday = getMondayOfWeek(entriesWeekDate || todayStr);
+  const entriesWeekStartStr = toISODateString(entriesWeekMonday);
+  const entriesWeekEndStr = getWeekDays(entriesWeekMonday)[6].dateStr;
+  const isViewingCurrentWeek =
+    entriesPeriodMode === 'week' && entriesWeekStartStr === currentWeekStartStr;
+
+  const shiftEntriesWeek = (deltaWeeks: number) => {
+    const d = new Date(entriesWeekMonday);
+    d.setDate(d.getDate() + deltaWeeks * 7);
+    setEntriesWeekDate(toISODateString(d));
+  };
+
+  const normalizedRangeStart =
+    entriesRangeStart && entriesRangeEnd && entriesRangeStart > entriesRangeEnd
+      ? entriesRangeEnd
+      : entriesRangeStart;
+  const normalizedRangeEnd =
+    entriesRangeStart && entriesRangeEnd && entriesRangeStart > entriesRangeEnd
+      ? entriesRangeStart
+      : entriesRangeEnd;
+
+  const formatMonthLabel = (monthStr: string) => {
+    const [year, month] = monthStr.split('-').map(Number);
+    if (!year || !month) return monthStr;
+    const d = new Date(year, month - 1, 1);
+    return d.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
+  };
+
+  const entriesPeriodLabel = (() => {
+    switch (entriesPeriodMode) {
+      case 'day':
+        return `${entriesDayDate === todayStr ? 'Hoy · ' : entriesDayDate === yesterdayStr ? 'Ayer · ' : ''}${formatDateSpanish(entriesDayDate)}`;
+      case 'week':
+        return `${isViewingCurrentWeek ? 'Semana actual: ' : 'Semana: '}${formatDateSpanish(entriesWeekStartStr)} al ${formatDateSpanish(entriesWeekEndStr)}`;
+      case 'month':
+        return `Mes: ${formatMonthLabel(entriesMonth)}`;
+      case 'range':
+        return `Rango: ${normalizedRangeStart ? formatDateSpanish(normalizedRangeStart) : 'Inicio'} al ${normalizedRangeEnd ? formatDateSpanish(normalizedRangeEnd) : 'Hoy'}`;
+      case 'all':
+        return 'Histórico completo (todos los registros guardados)';
+    }
+  })();
+
+  // Filtered entries list (weekly by default; older records stay saved and viewable via period filters)
   const filteredEntries = entries.filter((entry) => {
+    let matchesPeriod = true;
+    if (entriesPeriodMode === 'day') {
+      matchesPeriod = entry.date === entriesDayDate;
+    } else if (entriesPeriodMode === 'week') {
+      matchesPeriod = entry.date >= entriesWeekStartStr && entry.date <= entriesWeekEndStr;
+    } else if (entriesPeriodMode === 'month') {
+      matchesPeriod = entry.date.startsWith(entriesMonth);
+    } else if (entriesPeriodMode === 'range') {
+      const afterStart = !normalizedRangeStart || entry.date >= normalizedRangeStart;
+      const beforeEnd = !normalizedRangeEnd || entry.date <= normalizedRangeEnd;
+      matchesPeriod = afterStart && beforeEnd;
+    }
+
     const matchesSearch =
       entry.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
       entry.userName.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -271,8 +638,13 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
       (effectiveUsers.find((u) => u.id === filterUser)
         ? isUserEntry(entry, effectiveUsers.find((u) => u.id === filterUser)!)
         : entry.userId === filterUser);
-    return matchesSearch && matchesProject && matchesUser;
+    return matchesPeriod && matchesSearch && matchesProject && matchesUser;
   });
+
+  const filteredEntriesTotalMinutes = filteredEntries.reduce(
+    (acc, e) => acc + (e.durationMinutes || 0),
+    0
+  );
 
   // Group entries by date descending
   const groupedEntries = filteredEntries.reduce<Record<string, TimeEntry[]>>((acc, entry) => {
@@ -294,38 +666,41 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6 space-y-6">
-      {/* Top Banner / Mode Switch */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Top Banner / Mode Switch — Wohrx V6 editorial header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#8F9193]/25 dark:border-[#8F9193]/22">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#141313] dark:text-[#FFFAF8]">
-            Control de Tiempo
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Escribe libremente tu proyecto o selecciona tu departamento (Tecnología, Diseño, Marketing, Legal, RRHH...)
+          <div className="flex items-center gap-2.5">
+            <span className="wohrx-heading-mark" aria-hidden="true" />
+            <h1 className="text-2xl font-bold tracking-tight text-[#003F9B] dark:text-[#FFFAF8]">
+              Control de tiempo
+            </h1>
+          </div>
+          <p className="text-sm text-[#5C5E60] dark:text-[#A9ABAE] mt-1 pl-4">
+            Seleccioná, buscá o creá un proyecto o área para registrar tu jornada.
           </p>
         </div>
 
         {/* Mode switcher tabs */}
-        <div className="flex items-center gap-1 p-1 bg-[#E8ECF4] dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/10 rounded-lg self-start sm:self-auto">
+        <div className="flex items-center gap-1 p-1 bg-[#8F9193]/12 dark:bg-[#1B1A20] border border-[#8F9193]/20 dark:border-[#8F9193]/22 rounded-lg self-start sm:self-auto">
           <button
             onClick={() => setActiveMode('timer')}
-            className={`px-3.5 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer whitespace-nowrap ${
+            className={`px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
               activeMode === 'timer'
-                ? 'bg-white dark:bg-[#272630] text-[#003F9B] dark:text-[#60A5FA] shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-[#141313] dark:hover:text-[#FFFAF8]'
+                ? 'bg-[#FFFAF8] dark:bg-[#222128] dark:ring-1 dark:ring-[#8F9193]/28 text-[#003F9B] dark:text-[#FFFAF8] shadow-xs'
+                : 'text-[#5C5E60] dark:text-[#A9ABAE] hover:text-[#141313] dark:hover:text-[#FFFAF8]'
             }`}
           >
-            Temporizador en Vivo
+            Temporizador en vivo
           </button>
           <button
             onClick={() => setActiveMode('manual')}
-            className={`px-3.5 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer whitespace-nowrap ${
+            className={`px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
               activeMode === 'manual'
-                ? 'bg-white dark:bg-[#272630] text-[#003F9B] dark:text-[#60A5FA] shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-[#141313] dark:hover:text-[#FFFAF8]'
+                ? 'bg-[#FFFAF8] dark:bg-[#222128] dark:ring-1 dark:ring-[#8F9193]/28 text-[#003F9B] dark:text-[#FFFAF8] shadow-xs'
+                : 'text-[#5C5E60] dark:text-[#A9ABAE] hover:text-[#141313] dark:hover:text-[#FFFAF8]'
             }`}
           >
-            Entrada Manual
+            Entrada manual
           </button>
         </div>
       </div>
@@ -333,64 +708,286 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
       {/* Main Tracker Card (Hero funcional) */}
       {activeMode === 'timer' ? (
         <div
-          className={`relative overflow-hidden bg-white dark:bg-[#1B1A20] rounded-xl transition-all ${
+          className={`relative z-20 backdrop-blur-lg rounded-xl transition-all ${
             timer.isRunning
-              ? 'border border-[#003F9B]/35 dark:border-[#5E47DF]/55 shadow-lg shadow-[#003F9B]/8'
-              : 'border border-[#E3E8F2] dark:border-white/10 shadow-xs'
+              ? 'bg-gradient-to-br from-[#003F9B]/[0.24] via-[#003F9B]/[0.14] to-[#003F9B]/[0.08] dark:from-[#003F9B]/44 dark:via-[#003F9B]/30 dark:to-[#003F9B]/18 border border-[#003F9B]/50 dark:border-[#003F9B]/70 shadow-[inset_0_1px_0_rgba(255,250,248,0.9),0_14px_38px_-14px_rgba(0,63,155,0.36)] dark:shadow-[inset_0_1px_0_rgba(255,250,248,0.16),0_14px_36px_-16px_rgba(0,0,0,0.62)]'
+              : 'bg-gradient-to-br from-[#003F9B]/[0.18] via-[#003F9B]/[0.11] to-[#003F9B]/[0.06] dark:from-[#003F9B]/36 dark:via-[#003F9B]/24 dark:to-[#003F9B]/14 border border-[#003F9B]/35 dark:border-[#003F9B]/55 shadow-[inset_0_1px_0_rgba(255,250,248,0.85),0_12px_34px_-14px_rgba(0,63,155,0.28)] dark:shadow-[inset_0_1px_0_rgba(255,250,248,0.14),0_14px_36px_-16px_rgba(0,0,0,0.58)]'
           }`}
         >
-          {/* Active Wohrx Gradient Top Strip when timer is running */}
-          <div
-            className={`h-1 w-full transition-opacity duration-200 ${
-              timer.isRunning
-                ? 'bg-gradient-to-r from-[#003F9B] via-[#5E47DF] to-[#FF3282] opacity-100'
-                : 'bg-[#E3E8F2] dark:bg-white/10 opacity-60'
-            }`}
-          />
+          {/* Official Wohrx Azul Top Strip */}
+          <div className="h-1 w-full rounded-t-xl bg-[#003F9B]" />
 
           <div className="p-5 sm:p-6 space-y-4">
             <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-4">
               {/* Task Description */}
               <div className="flex-1">
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[#141313] dark:text-[#FFFAF8] mb-1.5">
                   ¿En qué tarea estás trabajando ahora?
                 </label>
                 <input
                   type="text"
-                  placeholder="Ej. Rediseño del banner de campaña, revisión de servidores, screening de candidatos..."
+                  placeholder="Ej. Rediseño del banner de campaña, revisión de servidores, selección inicial de candidatos..."
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   disabled={timer.isRunning}
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#F8FAFD] dark:bg-[#222128] border border-[#E3E8F2] dark:border-white/10 rounded-lg text-[#141313] dark:text-[#FFFAF8] focus:outline-none focus:ring-2 focus:ring-[#003F9B]/20 focus:border-[#003F9B] disabled:opacity-75"
+                  className="w-full px-3.5 py-2.5 text-sm bg-[#FFFAF8]/88 dark:bg-[#141313]/65 border border-[#003F9B]/26 dark:border-[#003F9B]/40 rounded-lg text-[#141313] dark:text-[#FFFAF8] placeholder:text-[#8F9193] hover:border-[#003F9B]/50 focus:outline-none focus:ring-2 focus:ring-[#003F9B]/22 focus:border-[#003F9B] dark:focus:border-[#003F9B] disabled:opacity-75 transition-colors"
                 />
               </div>
 
-              {/* Project / Area input (Freeform text, datalist, and area buttons) */}
-              <div className="w-full lg:w-72">
+              {/* Project / Area searchable dropdown (Areas, Projects, and custom creation) */}
+              <div className="w-full lg:w-72 relative" ref={projectDropdownRef}>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                    Proyecto o Área
+                  <label
+                    htmlFor="project-area-dropdown"
+                    className="text-xs font-semibold text-[#141313] dark:text-[#FFFAF8]"
+                  >
+                    Proyecto o área
                   </label>
-                  <span className="text-[11px] text-slate-400">Escribe o elige un área</span>
+                  <span className="text-[11px] text-[#5C5E60] dark:text-[#A9ABAE]">
+                    Elegí, buscá o creá
+                  </span>
                 </div>
-                <input
-                  type="text"
-                  list="projects-datalist"
-                  placeholder={`Ej. ${currentUser.area}, o cualquier proyecto...`}
-                  value={projectNameInput}
-                  onChange={(e) => setProjectNameInput(e.target.value)}
+                <button
+                  id="project-area-dropdown"
+                  type="button"
                   disabled={timer.isRunning}
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#F8FAFD] dark:bg-[#222128] border border-[#E3E8F2] dark:border-white/10 rounded-lg text-[#141313] dark:text-[#FFFAF8] focus:outline-none focus:ring-2 focus:ring-[#003F9B]/20 focus:border-[#003F9B] disabled:opacity-75"
-                />
-                <datalist id="projects-datalist">
-                  {allProjectNames.map((name) => (
-                    <option key={name} value={name} />
-                  ))}
-                </datalist>
+                  aria-haspopup="listbox"
+                  aria-expanded={showProjectDropdown}
+                  onClick={() => {
+                    setShowProjectDropdown((prev) => {
+                      if (prev) {
+                        setProjectSearchQuery('');
+                        setPendingDeleteProjectId(null);
+                      }
+                      return !prev;
+                    });
+                  }}
+                  className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 text-sm bg-[#FFFAF8]/88 dark:bg-[#141313]/65 border border-[#003F9B]/26 dark:border-[#003F9B]/40 rounded-lg text-[#141313] dark:text-[#FFFAF8] hover:border-[#003F9B]/55 focus:outline-none focus:ring-2 focus:ring-[#003F9B]/22 focus:border-[#003F9B] dark:focus:border-[#003F9B] disabled:opacity-75 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    {projectNameInput ? (
+                      isSelectedCommonArea ? (
+                        <span
+                          className={`w-2 h-2 rounded-full shrink-0 ${getAreaStyle(projectNameInput).dotClass}`}
+                        />
+                      ) : matchedCustomProject ? (
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: matchedCustomProject.color }}
+                        />
+                      ) : (
+                        <span className="w-2 h-2 rounded-full shrink-0 bg-[#8F9193]" />
+                      )
+                    ) : null}
+                    <span className="truncate font-medium">
+                      {projectNameInput || 'Seleccioná un área o proyecto'}
+                    </span>
+                  </span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-[#5C5E60] dark:text-[#A9ABAE] shrink-0 transition-transform ${
+                      showProjectDropdown ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+
+                {showProjectDropdown && !timer.isRunning && (
+                  <div
+                    role="listbox"
+                    aria-label="Proyecto o Área"
+                    className="absolute left-0 right-0 mt-1.5 z-40 bg-[#FFFAF8] dark:bg-[#1B1A20] border border-[#003F9B]/28 dark:border-[#003F9B]/40 rounded-xl shadow-lg shadow-[#003F9B]/14 dark:shadow-black/45 overflow-hidden"
+                  >
+                    {/* Manual search input */}
+                    <div className="p-2 border-b border-[#8F9193]/20 dark:border-[#8F9193]/22 bg-[#FFFAF8] dark:bg-[#222128]/70">
+                      <div className="relative flex items-center">
+                        <Search className="w-3.5 h-3.5 text-[#8F9193] absolute left-2.5 pointer-events-none" />
+                        <input
+                          ref={projectSearchInputRef}
+                          type="text"
+                          value={projectSearchQuery}
+                          onChange={(e) => setProjectSearchQuery(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              if (filteredAreas.length === 1 && filteredCustomProjects.length === 0 && !trimmedProjectQuery) {
+                                handleSelectProjectOption(filteredAreas[0]);
+                              } else if (trimmedProjectQuery && !hasExactMatch) {
+                                handleCreateCustomProject();
+                              } else if (filteredAreas.length > 0 && filteredCustomProjects.length === 0) {
+                                handleSelectProjectOption(filteredAreas[0]);
+                              } else if (filteredCustomProjects.length > 0 && filteredAreas.length === 0) {
+                                handleSelectProjectOption(filteredCustomProjects[0].name);
+                              }
+                            }
+                          }}
+                          placeholder="Buscar o crear nuevo..."
+                          className="w-full pl-8 pr-7 py-1.5 text-xs bg-[#FFFAF8] dark:bg-[#141313]/80 border border-[#003F9B]/26 dark:border-[#003F9B]/40 rounded-lg text-[#141313] dark:text-[#FFFAF8] placeholder:text-[#8F9193] focus:outline-none focus:ring-2 focus:ring-[#003F9B]/22 focus:border-[#003F9B]"
+                        />
+                        {projectSearchQuery && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setProjectSearchQuery('');
+                              projectSearchInputRef.current?.focus();
+                            }}
+                            aria-label="Limpiar búsqueda"
+                            className="absolute right-2 text-[#8F9193] hover:text-[#141313] dark:hover:text-[#FFFAF8] cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="max-h-64 overflow-y-auto py-1.5">
+                      {filteredAreas.length > 0 && (
+                        <>
+                          <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#8F9193]">
+                            Áreas
+                          </div>
+                          {filteredAreas.map((areaName) => {
+                            const areaStyle = getAreaStyle(areaName);
+                            const isSelected = projectNameInput === areaName;
+                            return (
+                              <button
+                                key={areaName}
+                                type="button"
+                                role="option"
+                                aria-selected={isSelected}
+                                onClick={() => handleSelectProjectOption(areaName)}
+                                className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs transition-colors cursor-pointer ${
+                                  isSelected
+                                    ? 'bg-[#003F9B]/12 dark:bg-[#003F9B]/30 text-[#141313] dark:text-[#FFFAF8] font-semibold'
+                                    : 'text-[#141313] dark:text-[#FFFAF8]/90 hover:bg-[#003F9B]/[0.06] dark:hover:bg-[#003F9B]/20'
+                                }`}
+                              >
+                                <span className="flex items-center gap-2 min-w-0">
+                                  <span
+                                    className={`w-2 h-2 rounded-full shrink-0 ${areaStyle.dotClass}`}
+                                  />
+                                  <span className="truncate">{areaName}</span>
+                                </span>
+                                {isSelected && <Check className="w-3.5 h-3.5 text-[#003F9B] dark:text-[#93C5FD] shrink-0" />}
+                              </button>
+                            );
+                          })}
+                        </>
+                      )}
+
+                      {filteredCustomProjects.length > 0 && (
+                        <>
+                          {filteredAreas.length > 0 && (
+                            <div className="my-1 border-t border-[#8F9193]/20 dark:border-[#8F9193]/22" />
+                          )}
+                          <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#8F9193]">
+                            Proyectos
+                          </div>
+                          {filteredCustomProjects.map((p) => {
+                            const isSelected = projectNameInput === p.name;
+                            const isPendingDelete = pendingDeleteProjectId === p.id;
+                            return (
+                              <div
+                                key={p.id}
+                                className={`group w-full flex items-center justify-between gap-1 px-3 py-1.5 text-xs transition-colors ${
+                                  isPendingDelete
+                                    ? 'bg-[#003F9B]/15 dark:bg-[#003F9B]/35'
+                                    : isSelected
+                                      ? 'bg-[#003F9B]/12 dark:bg-[#003F9B]/30 text-[#141313] dark:text-[#FFFAF8] font-semibold'
+                                      : 'text-[#141313] dark:text-[#FFFAF8]/90 hover:bg-[#003F9B]/[0.06] dark:hover:bg-[#003F9B]/20'
+                                }`}
+                              >
+                                <button
+                                  type="button"
+                                  role="option"
+                                  aria-selected={isSelected}
+                                  onClick={() => handleSelectProjectOption(p.name)}
+                                  className="flex-1 flex items-center gap-2 min-w-0 py-0.5 text-left cursor-pointer"
+                                >
+                                  <span
+                                    className="w-2 h-2 rounded-full shrink-0"
+                                    style={{ backgroundColor: p.color }}
+                                  />
+                                  <span className="truncate">{p.name}</span>
+                                </button>
+
+                                <div className="flex items-center gap-1 shrink-0">
+                                  {isPendingDelete ? (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleConfirmDeleteProject(p);
+                                        }}
+                                        className="px-1.5 py-0.5 rounded bg-[#003F9B] hover:brightness-95 text-[#FFFAF8] text-[10px] font-semibold transition-all cursor-pointer"
+                                      >
+                                        Borrar
+                                      </button>
+                                      <button
+                                        type="button"
+                                        aria-label="Cancelar borrado"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setPendingDeleteProjectId(null);
+                                        }}
+                                        className="p-0.5 rounded text-[#8F9193] hover:text-[#141313] dark:hover:text-[#FFFAF8] cursor-pointer"
+                                      >
+                                        <X className="w-3.5 h-3.5" />
+                                      </button>
+                                    </>
+                                  ) : (
+                                    <>
+                                      {isSelected && <Check className="w-3.5 h-3.5 text-[#003F9B] dark:text-[#93C5FD] shrink-0" />}
+                                      {onDeleteProject && (
+                                        <button
+                                          type="button"
+                                          title={`Borrar proyecto "${p.name}"`}
+                                          aria-label={`Borrar proyecto ${p.name}`}
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setPendingDeleteProjectId(p.id);
+                                          }}
+                                          className="p-1 rounded text-[#8F9193] hover:text-[#003F9B] dark:hover:text-[#93C5FD] hover:bg-[#003F9B]/10 transition-colors cursor-pointer"
+                                        >
+                                          <Trash2 className="w-3.5 h-3.5" />
+                                        </button>
+                                      )}
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </>
+                      )}
+
+                      {filteredAreas.length === 0 && filteredCustomProjects.length === 0 && (
+                        <div className="px-3 py-2.5 text-xs text-[#8F9193] text-center">
+                          No se encontraron áreas ni proyectos.
+                        </div>
+                      )}
+
+                      {trimmedProjectQuery && !hasExactMatch && (
+                        <>
+                          <div className="my-1 border-t border-[#8F9193]/20 dark:border-[#8F9193]/22" />
+                          <button
+                            type="button"
+                            onClick={handleCreateCustomProject}
+                            className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-[#003F9B] dark:text-[#93C5FD] hover:bg-[#003F9B]/10 dark:hover:bg-[#003F9B]/25 transition-colors cursor-pointer"
+                          >
+                            <Plus className="w-3.5 h-3.5 shrink-0" />
+                            <span className="truncate">
+                              Crear &ldquo;{trimmedProjectQuery}&rdquo;
+                            </span>
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Timer Display */}
-              <div className="flex items-center justify-between lg:justify-end gap-5 pt-3 lg:pt-0 border-t lg:border-t-0 border-[#E3E8F2] dark:border-white/10">
+              <div className="flex items-center justify-between lg:justify-end gap-5 pt-3 lg:pt-0 border-t lg:border-t-0 border-[#003F9B]/22 dark:border-[#003F9B]/30">
                 <div className="text-left lg:text-right">
                   <span
                     className={`block text-3xl sm:text-4xl font-bold font-mono tabular-nums tracking-tight ${
@@ -408,8 +1005,8 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                       timer.isRunning
                         ? timer.isPaused
                           ? 'text-amber-600 dark:text-amber-400'
-                          : 'text-[#FF3282] dark:text-[#FF85B3]'
-                        : 'text-slate-400'
+                          : 'text-[#003F9B] dark:text-[#93C5FD]'
+                        : 'text-[#5C5E60] dark:text-[#A9ABAE]'
                     }`}
                   >
                     {timer.isRunning
@@ -425,7 +1022,7 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                   {!timer.isRunning ? (
                     <button
                       onClick={handleStart}
-                      className="flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold text-white bg-[#003F9B] hover:bg-[#00327D] shadow-md shadow-[#003F9B]/25 transition-all cursor-pointer whitespace-nowrap active:scale-[0.98]"
+                      className="flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold text-[#FFFAF8] bg-[#003F9B] hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003F9B]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFFAF8] dark:focus-visible:ring-offset-[#141313] shadow-md shadow-[#003F9B]/25 transition-all cursor-pointer whitespace-nowrap active:scale-[0.98]"
                     >
                       <Play className="w-4 h-4 fill-current" />
                       <span>Iniciar</span>
@@ -435,7 +1032,7 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                       {timer.isPaused ? (
                         <button
                           onClick={onResumeTimer}
-                          className="p-2.5 rounded-lg text-white bg-[#003F9B] hover:bg-[#00327D] shadow-sm transition-colors cursor-pointer"
+                          className="p-2.5 rounded-lg text-[#FFFAF8] bg-[#003F9B] hover:brightness-95 shadow-sm transition-all cursor-pointer"
                           title="Reanudar temporizador"
                         >
                           <Play className="w-5 h-5 fill-current" />
@@ -443,7 +1040,7 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                       ) : (
                         <button
                           onClick={onPauseTimer}
-                          className="p-2.5 rounded-lg text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800/60 hover:bg-amber-100 transition-colors cursor-pointer"
+                          className="p-2.5 rounded-lg text-[#003F9B] dark:text-[#93C5FD] bg-[#FFFAF8]/85 dark:bg-[#141313]/65 border border-[#003F9B]/35 dark:border-[#003F9B]/50 hover:bg-[#FFFAF8] dark:hover:bg-[#141313]/85 transition-colors cursor-pointer"
                           title="Pausar temporizador"
                         >
                           <Pause className="w-5 h-5 fill-current" />
@@ -452,7 +1049,7 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
 
                       <button
                         onClick={onStopTimer}
-                        className="flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-bold text-white bg-[#FF3282] hover:bg-[#E62870] shadow-md shadow-[#FF3282]/25 transition-all cursor-pointer whitespace-nowrap active:scale-[0.98]"
+                        className="flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-bold text-[#FFFAF8] bg-[#003F9B] hover:brightness-95 shadow-md shadow-[#003F9B]/25 transition-all cursor-pointer whitespace-nowrap active:scale-[0.98]"
                         title="Guardar registro en la planilla"
                       >
                         <Square className="w-4 h-4 fill-current" />
@@ -461,7 +1058,7 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
 
                       <button
                         onClick={onDiscardTimer}
-                        className="p-2.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                        className="p-2.5 rounded-lg text-[#5C5E60] dark:text-[#A9ABAE] hover:text-[#003F9B] dark:hover:text-[#93C5FD] hover:bg-[#003F9B]/10 transition-colors cursor-pointer"
                         title="Descartar tiempo sin guardar"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -471,332 +1068,418 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                 </div>
               </div>
             </div>
-
-            {/* Quick Selection Chips (Areas with brand dots & recent projects) */}
-            {!timer.isRunning && (
-              <div className="pt-3 border-t border-[#E3E8F2]/80 dark:border-white/8 flex flex-wrap items-center gap-2 text-xs">
-                <span className="text-slate-400 text-[11px] font-medium mr-0.5">
-                  Área rápida:
-                </span>
-                {COMMON_AREAS.map((areaName) => {
-                  const areaStyle = getAreaStyle(areaName);
-                  const isSelected = projectNameInput === areaName;
-                  return (
-                    <button
-                      key={areaName}
-                      type="button"
-                      onClick={() => setProjectNameInput(areaName)}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap ${
-                        isSelected
-                          ? 'bg-[#003F9B]/10 dark:bg-[#003F9B]/30 border-[#003F9B]/45 text-[#003F9B] dark:text-[#93C5FD] font-semibold'
-                          : 'bg-[#F8FAFD] dark:bg-[#222128] border-[#E3E8F2] dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-[#003F9B]/35'
-                      }`}
-                    >
-                      <span className={`w-2 h-2 rounded-full shrink-0 ${areaStyle.dotClass}`} />
-                      <span>{areaName}</span>
-                    </button>
-                  );
-                })}
-
-                {projects.filter((p) => !COMMON_AREAS.includes(p.name as any)).length > 0 && (
-                  <>
-                    <span className="text-slate-300 dark:text-white/15 mx-0.5">|</span>
-                    <span className="text-slate-400 text-[11px] font-medium">Proyectos:</span>
-                    {projects
-                      .filter((p) => !COMMON_AREAS.includes(p.name as any))
-                      .slice(0, 3)
-                      .map((p) => (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() => setProjectNameInput(p.name)}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] bg-[#F8FAFD] dark:bg-[#222128] border border-[#E3E8F2] dark:border-white/10 hover:border-[#5E47DF]/45 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer whitespace-nowrap"
-                        >
-                          <span
-                            className="w-1.5 h-1.5 rounded-full shrink-0"
-                            style={{ backgroundColor: p.color }}
-                          />
-                          <span>{p.name}</span>
-                        </button>
-                      ))}
-                  </>
-                )}
-              </div>
-            )}
           </div>
         </div>
       ) : (
-        /* Manual Entry Form */
+        /* Manual Entry Form — Wohrx V6 Magenta frosted glass & airy 3-row hierarchy */
         <form
           onSubmit={handleSaveManual}
-          className="bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/10 rounded-xl p-5 sm:p-6 shadow-xs space-y-4"
+          className="relative z-20 bg-gradient-to-br from-[#FF3282]/[0.20] via-[#FF3282]/[0.12] to-[#FF3282]/[0.07] dark:from-[#FF3282]/32 dark:via-[#FF3282]/20 dark:to-[#FF3282]/12 backdrop-blur-lg border border-[#FF3282]/40 dark:border-[#FF3282]/48 shadow-[inset_0_1px_0_rgba(255,250,248,0.85),0_12px_34px_-14px_rgba(255,50,130,0.28)] dark:shadow-[inset_0_1px_0_rgba(255,250,248,0.14),0_14px_36px_-16px_rgba(0,0,0,0.58)] rounded-xl"
         >
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* Colaborador / Perfil */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
-                Colaborador / Perfil
-              </label>
-              <select
-                value={manualUserId}
-                onChange={(e) => {
-                  const uid = e.target.value;
-                  setManualUserId(uid);
-                  const found = effectiveUsers.find((u) => u.id === uid);
-                  if (found) {
-                    setManualProjectInput(found.area);
-                  }
-                }}
-                className="w-full px-3 py-2 text-sm bg-[#F8FAFD] dark:bg-[#222128] border border-[#E3E8F2] dark:border-white/10 rounded-lg text-[#141313] dark:text-[#FFFAF8] focus:outline-none focus:ring-2 focus:ring-[#003F9B]/20 focus:border-[#003F9B]"
-              >
-                {effectiveUsers.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name} ({u.area}) {u.id === currentUser.id ? '· (Tú)' : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div className="h-1 w-full rounded-t-xl bg-[#FF3282]" />
 
-            {/* Fecha de Trabajo */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
-                Fecha de Trabajo
-              </label>
-              <input
-                type="date"
-                value={manualDate}
-                onChange={(e) => setManualDate(e.target.value)}
-                required
-                className="w-full px-3 py-2 text-sm bg-[#F8FAFD] dark:bg-[#222128] border border-[#E3E8F2] dark:border-white/10 rounded-lg text-[#141313] dark:text-[#FFFAF8] focus:outline-none focus:ring-2 focus:ring-[#003F9B]/20 focus:border-[#003F9B]"
-              />
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                  Proyecto o Área
+          <div className="p-5 sm:p-6 space-y-5">
+            {/* Row 1: Who & When */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+              {/* Colaborador / Perfil */}
+              <div className="md:col-span-5">
+                <label className="block text-xs font-semibold text-[#141313] dark:text-[#FFFAF8] mb-1.5">
+                  Colaborador / Perfil
                 </label>
-                <div className="flex items-center gap-1.5">
-                  {COMMON_AREAS.slice(0, 3).map((a) => (
-                    <button
-                      key={a}
-                      type="button"
-                      onClick={() => setManualProjectInput(a)}
-                      className="text-[10px] font-medium text-[#003F9B] dark:text-blue-400 hover:text-[#FF3282] hover:underline cursor-pointer"
-                    >
-                      {a}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <input
-                type="text"
-                list="projects-datalist-manual"
-                placeholder={`Ej. ${currentUser.area}, o escribe una iniciativa...`}
-                value={manualProjectInput}
-                onChange={(e) => setManualProjectInput(e.target.value)}
-                required
-                className="w-full px-3 py-2 text-sm bg-[#F8FAFD] dark:bg-[#222128] border border-[#E3E8F2] dark:border-white/10 rounded-lg text-[#141313] dark:text-[#FFFAF8] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#003F9B]/20 focus:border-[#003F9B]"
-              />
-              <datalist id="projects-datalist-manual">
-                {allProjectNames.map((name) => (
-                  <option key={name} value={name} />
-                ))}
-              </datalist>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                  {manualUseTimeRange ? 'Rango Horario' : 'Duración en Horas'}
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setManualUseTimeRange(!manualUseTimeRange)}
-                  className="text-[11px] font-medium text-[#003F9B] dark:text-blue-400 hover:text-[#FF3282] hover:underline cursor-pointer"
+                <select
+                  value={manualUserId}
+                  onChange={(e) => {
+                    const uid = e.target.value;
+                    setManualUserId(uid);
+                    const found = effectiveUsers.find((u) => u.id === uid);
+                    if (found) {
+                      setManualProjectInput(found.area);
+                    }
+                  }}
+                  className="w-full px-3.5 py-2.5 text-sm bg-[#FFFAF8]/88 dark:bg-[#141313]/65 border border-[#FF3282]/28 dark:border-[#FF3282]/30 rounded-lg text-[#141313] dark:text-[#FFFAF8] hover:border-[#FF3282]/50 focus:outline-none focus:ring-2 focus:ring-[#FF3282]/25 focus:border-[#FF3282] dark:focus:border-[#FF3282] transition-colors"
                 >
-                  {manualUseTimeRange ? 'Usar duración directa' : 'Usar inicio/fin'}
-                </button>
+                  {effectiveUsers.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name} ({u.area}) {u.id === currentUser.id ? '· (Vos)' : ''}
+                    </option>
+                  ))}
+                </select>
               </div>
 
-              {manualUseTimeRange ? (
-                <div className="flex items-center gap-2">
-                  <input
-                    type="time"
-                    value={manualStartTime}
-                    onChange={(e) => setManualStartTime(e.target.value)}
-                    required
-                    className="w-1/2 px-2.5 py-2 text-sm bg-[#F8FAFD] dark:bg-[#222128] border border-[#E3E8F2] dark:border-white/10 rounded-lg text-[#141313] dark:text-[#FFFAF8] font-mono tabular-nums"
-                  />
-                  <span className="text-slate-400 text-xs">a</span>
-                  <input
-                    type="time"
-                    value={manualEndTime}
-                    onChange={(e) => setManualEndTime(e.target.value)}
-                    required
-                    className="w-1/2 px-2.5 py-2 text-sm bg-[#F8FAFD] dark:bg-[#222128] border border-[#E3E8F2] dark:border-white/10 rounded-lg text-[#141313] dark:text-[#FFFAF8] font-mono tabular-nums"
-                  />
-                </div>
-              ) : (
+              {/* Fecha de Trabajo */}
+              <div className="md:col-span-3">
+                <label className="block text-xs font-semibold text-[#141313] dark:text-[#FFFAF8] mb-1.5">
+                  Fecha de trabajo
+                </label>
                 <input
-                  type="number"
-                  step="0.5"
-                  min="0.5"
-                  max="24"
-                  placeholder="Ej. 4"
-                  value={manualDurationHours}
-                  onChange={(e) => setManualDurationHours(e.target.value)}
+                  type="date"
+                  value={manualDate}
+                  onChange={(e) => setManualDate(e.target.value)}
                   required
-                  className="w-full px-3 py-2 text-sm bg-[#F8FAFD] dark:bg-[#222128] border border-[#E3E8F2] dark:border-white/10 rounded-lg text-[#141313] dark:text-[#FFFAF8] font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-[#003F9B]/20 focus:border-[#003F9B]"
+                  className="w-full px-3.5 py-2.5 text-sm bg-[#FFFAF8]/88 dark:bg-[#141313]/65 border border-[#FF3282]/28 dark:border-[#FF3282]/30 rounded-lg text-[#141313] dark:text-[#FFFAF8] tabular-nums hover:border-[#FF3282]/50 focus:outline-none focus:ring-2 focus:ring-[#FF3282]/25 focus:border-[#FF3282] dark:focus:border-[#FF3282] transition-colors"
                 />
+              </div>
+
+              {/* Rango Horario / Duración */}
+              <div className="md:col-span-4">
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <label className="text-xs font-semibold text-[#141313] dark:text-[#FFFAF8] whitespace-nowrap">
+                    {manualUseTimeRange ? 'Rango horario' : 'Duración (horas)'}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setManualUseTimeRange(!manualUseTimeRange)}
+                    className="text-[11px] font-semibold text-[#FF3282] dark:text-[#FF3282] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    {manualUseTimeRange ? 'Usar duración' : 'Usar inicio/fin'}
+                  </button>
+                </div>
+
+                {manualUseTimeRange ? (
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="time"
+                      value={manualStartTime}
+                      onChange={(e) => setManualStartTime(e.target.value)}
+                      required
+                      className="flex-1 min-w-0 px-2.5 py-2.5 text-sm bg-[#FFFAF8]/88 dark:bg-[#141313]/65 border border-[#FF3282]/28 dark:border-[#FF3282]/30 rounded-lg text-[#141313] dark:text-[#FFFAF8] font-mono tabular-nums hover:border-[#FF3282]/50 focus:outline-none focus:ring-2 focus:ring-[#FF3282]/25 focus:border-[#FF3282] dark:focus:border-[#FF3282] transition-colors"
+                    />
+                    <span className="text-[#5C5E60] dark:text-[#A9ABAE] text-xs font-medium shrink-0">a</span>
+                    <input
+                      type="time"
+                      value={manualEndTime}
+                      onChange={(e) => setManualEndTime(e.target.value)}
+                      required
+                      className="flex-1 min-w-0 px-2.5 py-2.5 text-sm bg-[#FFFAF8]/88 dark:bg-[#141313]/65 border border-[#FF3282]/28 dark:border-[#FF3282]/30 rounded-lg text-[#141313] dark:text-[#FFFAF8] font-mono tabular-nums hover:border-[#FF3282]/50 focus:outline-none focus:ring-2 focus:ring-[#FF3282]/25 focus:border-[#FF3282] dark:focus:border-[#FF3282] transition-colors"
+                    />
+                  </div>
+                ) : (
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="0.5"
+                    max="24"
+                    placeholder="Ej. 4"
+                    value={manualDurationHours}
+                    onChange={(e) => setManualDurationHours(e.target.value)}
+                    required
+                    className="w-full px-3.5 py-2.5 text-sm bg-[#FFFAF8]/88 dark:bg-[#141313]/65 border border-[#FF3282]/28 dark:border-[#FF3282]/30 rounded-lg text-[#141313] dark:text-[#FFFAF8] font-mono tabular-nums hover:border-[#FF3282]/50 focus:outline-none focus:ring-2 focus:ring-[#FF3282]/25 focus:border-[#FF3282] dark:focus:border-[#FF3282] transition-colors"
+                  />
+                )}
+              </div>
+            </div>
+
+            {/* Row 2: Project / Area searchable dropdown (same behavior as Temporizador en Vivo) */}
+            <div className="space-y-1.5 relative" ref={manualProjectDropdownRef}>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="manual-project-area-dropdown"
+                  className="text-xs font-semibold text-[#141313] dark:text-[#FFFAF8]"
+                >
+                  Proyecto o área
+                </label>
+                <span className="text-[11px] text-[#5C5E60] dark:text-[#A9ABAE]">
+                  Elegí, buscá o creá
+                </span>
+              </div>
+
+              <button
+                id="manual-project-area-dropdown"
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded={showManualProjectDropdown}
+                onClick={() => {
+                  setShowManualProjectDropdown((prev) => {
+                    if (prev) {
+                      setManualProjectSearchQuery('');
+                      setManualPendingDeleteProjectId(null);
+                    }
+                    return !prev;
+                  });
+                }}
+                className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 text-sm bg-[#FFFAF8]/88 dark:bg-[#141313]/65 border border-[#FF3282]/28 dark:border-[#FF3282]/30 rounded-lg text-[#141313] dark:text-[#FFFAF8] hover:border-[#FF3282]/55 focus:outline-none focus:ring-2 focus:ring-[#FF3282]/25 focus:border-[#FF3282] dark:focus:border-[#FF3282] transition-colors cursor-pointer"
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  {manualProjectInput ? (
+                    isManualSelectedCommonArea ? (
+                      <span
+                        className={`w-2 h-2 rounded-full shrink-0 ${getAreaStyle(manualProjectInput).dotClass}`}
+                      />
+                    ) : matchedManualCustomProject ? (
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: matchedManualCustomProject.color }}
+                      />
+                    ) : (
+                      <span className="w-2 h-2 rounded-full shrink-0 bg-[#8F9193]" />
+                    )
+                  ) : null}
+                  <span className={`truncate font-medium ${manualProjectInput ? '' : 'text-[#8F9193]'}`}>
+                    {manualProjectInput || 'Seleccioná un área o proyecto'}
+                  </span>
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 text-[#5C5E60] dark:text-[#A9ABAE] shrink-0 transition-transform ${
+                    showManualProjectDropdown ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {showManualProjectDropdown && (
+                <div
+                  role="listbox"
+                  aria-label="Proyecto o área"
+                  className="absolute left-0 right-0 mt-1.5 z-40 bg-[#FFFAF8] dark:bg-[#1B1A20] border border-[#FF3282]/28 dark:border-[#FF3282]/30 rounded-xl shadow-lg shadow-[#FF3282]/12 dark:shadow-black/45 overflow-hidden"
+                >
+                  {/* Manual search input */}
+                  <div className="p-2 border-b border-[#8F9193]/20 dark:border-[#8F9193]/22 bg-[#FFFAF8] dark:bg-[#222128]/70">
+                    <div className="relative flex items-center">
+                      <Search className="w-3.5 h-3.5 text-[#8F9193] absolute left-2.5 pointer-events-none" />
+                      <input
+                        ref={manualProjectSearchInputRef}
+                        type="text"
+                        value={manualProjectSearchQuery}
+                        onChange={(e) => setManualProjectSearchQuery(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            if (
+                              filteredManualAreas.length === 1 &&
+                              filteredManualCustomProjects.length === 0 &&
+                              !trimmedManualProjectQuery
+                            ) {
+                              handleSelectManualProjectOption(filteredManualAreas[0]);
+                            } else if (trimmedManualProjectQuery && !hasManualExactMatch) {
+                              handleCreateManualCustomProject();
+                            } else if (
+                              filteredManualAreas.length > 0 &&
+                              filteredManualCustomProjects.length === 0
+                            ) {
+                              handleSelectManualProjectOption(filteredManualAreas[0]);
+                            } else if (
+                              filteredManualCustomProjects.length > 0 &&
+                              filteredManualAreas.length === 0
+                            ) {
+                              handleSelectManualProjectOption(filteredManualCustomProjects[0].name);
+                            }
+                          }
+                        }}
+                        placeholder="Buscar o crear nuevo..."
+                        className="w-full pl-8 pr-7 py-1.5 text-xs bg-[#FFFAF8] dark:bg-[#141313]/80 border border-[#FF3282]/28 dark:border-[#FF3282]/30 rounded-lg text-[#141313] dark:text-[#FFFAF8] placeholder:text-[#8F9193] focus:outline-none focus:ring-2 focus:ring-[#FF3282]/25 focus:border-[#FF3282] dark:focus:border-[#FF3282]"
+                      />
+                      {manualProjectSearchQuery && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setManualProjectSearchQuery('');
+                            manualProjectSearchInputRef.current?.focus();
+                          }}
+                          aria-label="Limpiar búsqueda"
+                          className="absolute right-2 text-[#8F9193] hover:text-[#141313] dark:hover:text-[#FFFAF8] cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="max-h-64 overflow-y-auto py-1.5">
+                    {filteredManualAreas.length > 0 && (
+                      <>
+                        <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#8F9193]">
+                          Áreas
+                        </div>
+                        {filteredManualAreas.map((areaName) => {
+                          const areaStyle = getAreaStyle(areaName);
+                          const isSelected = manualProjectInput === areaName;
+                          return (
+                            <button
+                              key={areaName}
+                              type="button"
+                              role="option"
+                              aria-selected={isSelected}
+                              onClick={() => handleSelectManualProjectOption(areaName)}
+                              className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs transition-colors cursor-pointer ${
+                                isSelected
+                                  ? 'bg-[#FF3282]/12 dark:bg-[#FF3282]/22 text-[#141313] dark:text-[#FFFAF8] font-semibold'
+                                  : 'text-[#141313] dark:text-[#FFFAF8]/90 hover:bg-[#FF3282]/[0.06] dark:hover:bg-[#FF3282]/12'
+                              }`}
+                            >
+                              <span className="flex items-center gap-2 min-w-0">
+                                <span
+                                  className={`w-2 h-2 rounded-full shrink-0 ${areaStyle.dotClass}`}
+                                />
+                                <span className="truncate">{areaName}</span>
+                              </span>
+                              {isSelected && <Check className="w-3.5 h-3.5 text-[#FF3282] shrink-0" />}
+                            </button>
+                          );
+                        })}
+                      </>
+                    )}
+
+                    {filteredManualCustomProjects.length > 0 && (
+                      <>
+                        {filteredManualAreas.length > 0 && (
+                          <div className="my-1 border-t border-[#8F9193]/20 dark:border-[#8F9193]/22" />
+                        )}
+                        <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#8F9193]">
+                          Proyectos
+                        </div>
+                        {filteredManualCustomProjects.map((p) => {
+                          const isSelected = manualProjectInput === p.name;
+                          const isPendingDelete = manualPendingDeleteProjectId === p.id;
+                          return (
+                            <div
+                              key={p.id}
+                              className={`group w-full flex items-center justify-between gap-1 px-3 py-1.5 text-xs transition-colors ${
+                                isPendingDelete
+                                  ? 'bg-[#FF3282]/15 dark:bg-[#FF3282]/28'
+                                  : isSelected
+                                    ? 'bg-[#FF3282]/12 dark:bg-[#FF3282]/22 text-[#141313] dark:text-[#FFFAF8] font-semibold'
+                                    : 'text-[#141313] dark:text-[#FFFAF8]/90 hover:bg-[#FF3282]/[0.06] dark:hover:bg-[#FF3282]/12'
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                role="option"
+                                aria-selected={isSelected}
+                                onClick={() => handleSelectManualProjectOption(p.name)}
+                                className="flex-1 flex items-center gap-2 min-w-0 py-0.5 text-left cursor-pointer"
+                              >
+                                <span
+                                  className="w-2 h-2 rounded-full shrink-0"
+                                  style={{ backgroundColor: p.color }}
+                                />
+                                <span className="truncate">{p.name}</span>
+                              </button>
+
+                              <div className="flex items-center gap-1 shrink-0">
+                                {isPendingDelete ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleConfirmDeleteManualProject(p);
+                                      }}
+                                      className="px-1.5 py-0.5 rounded bg-[#FF3282] hover:brightness-95 text-[#FFFAF8] text-[10px] font-semibold transition-all cursor-pointer"
+                                    >
+                                      Borrar
+                                    </button>
+                                    <button
+                                      type="button"
+                                      aria-label="Cancelar borrado"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setManualPendingDeleteProjectId(null);
+                                      }}
+                                      className="p-0.5 rounded text-[#8F9193] hover:text-[#141313] dark:hover:text-[#FFFAF8] cursor-pointer"
+                                    >
+                                      <X className="w-3.5 h-3.5" />
+                                    </button>
+                                  </>
+                                ) : (
+                                  <>
+                                    {isSelected && <Check className="w-3.5 h-3.5 text-[#FF3282] shrink-0" />}
+                                    {onDeleteProject && (
+                                      <button
+                                        type="button"
+                                        title={`Borrar proyecto "${p.name}"`}
+                                        aria-label={`Borrar proyecto ${p.name}`}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setManualPendingDeleteProjectId(p.id);
+                                        }}
+                                        className="p-1 rounded text-[#8F9193] hover:text-[#FF3282] hover:bg-[#FF3282]/10 transition-colors cursor-pointer"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                      </button>
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </>
+                    )}
+
+                    {filteredManualAreas.length === 0 && filteredManualCustomProjects.length === 0 && (
+                      <div className="px-3 py-2.5 text-xs text-[#8F9193] text-center">
+                        No se encontraron áreas ni proyectos.
+                      </div>
+                    )}
+
+                    {trimmedManualProjectQuery && !hasManualExactMatch && (
+                      <>
+                        <div className="my-1 border-t border-[#8F9193]/20 dark:border-[#8F9193]/22" />
+                        <button
+                          type="button"
+                          onClick={handleCreateManualCustomProject}
+                          className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-[#FF3282] hover:bg-[#FF3282]/10 transition-colors cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">
+                            Crear &ldquo;{trimmedManualProjectQuery}&rdquo;
+                          </span>
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
               )}
             </div>
-          </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <div className="flex-1">
-              <input
-                type="text"
-                placeholder="Descripción detallada de la tarea realizada..."
-                value={manualDescription}
-                onChange={(e) => setManualDescription(e.target.value)}
-                required
-                className="w-full px-3 py-2 text-sm bg-[#F8FAFD] dark:bg-[#222128] border border-[#E3E8F2] dark:border-white/10 rounded-lg text-[#141313] dark:text-[#FFFAF8] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#003F9B]/20 focus:border-[#003F9B]"
-              />
+            {/* Row 3: Description & Primary Action */}
+            <div className="pt-4 border-t border-[#FF3282]/22 dark:border-[#FF3282]/25 flex flex-col sm:flex-row sm:items-end gap-4">
+              <div className="flex-1 min-w-0">
+                <label className="block text-xs font-semibold text-[#141313] dark:text-[#FFFAF8] mb-1.5">
+                  Descripción de la tarea
+                </label>
+                <input
+                  type="text"
+                  placeholder="Detallá brevemente la tarea realizada..."
+                  value={manualDescription}
+                  onChange={(e) => setManualDescription(e.target.value)}
+                  required
+                  className="w-full px-3.5 py-2.5 text-sm bg-[#FFFAF8]/88 dark:bg-[#141313]/65 border border-[#FF3282]/28 dark:border-[#FF3282]/30 rounded-lg text-[#141313] dark:text-[#FFFAF8] placeholder:text-[#8F9193] hover:border-[#FF3282]/50 focus:outline-none focus:ring-2 focus:ring-[#FF3282]/25 focus:border-[#FF3282] dark:focus:border-[#FF3282] transition-colors"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg text-sm font-bold text-[#FFFAF8] bg-[#FF3282] hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF3282]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFFAF8] dark:focus-visible:ring-offset-[#141313] shadow-md shadow-[#FF3282]/25 transition-all cursor-pointer active:scale-[0.98] whitespace-nowrap shrink-0"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Guardar registro</span>
+              </button>
             </div>
-
-            <button
-              type="submit"
-              className="flex items-center justify-center gap-2 px-5 py-2 rounded-lg text-sm font-bold text-white bg-[#003F9B] hover:bg-[#00327D] shadow-md shadow-[#003F9B]/20 transition-all cursor-pointer active:scale-[0.98]"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Guardar Registro</span>
-            </button>
           </div>
         </form>
       )}
 
-      {/* Today's Productivity Highlights Bar */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {/* Card 1: My Hours Today */}
-        <div className="p-5 bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/10 rounded-xl shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate pr-2">
-              Horas de Hoy · {currentUser.name}
-            </span>
-            <div className="w-8 h-8 rounded-lg bg-[#003F9B]/10 dark:bg-[#003F9B]/25 flex items-center justify-center shrink-0">
-              <Clock className="w-4 h-4 text-[#003F9B] dark:text-[#60A5FA]" />
-            </div>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-mono tabular-nums text-[#003F9B] dark:text-[#60A5FA]">
-              {formatMinutesToHours(myTodayMinutes)}
-            </span>
-            <span className="text-xs text-slate-500 font-mono tabular-nums">
-              ({myTodayHours}h)
-            </span>
-          </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-2">
-            Total del equipo hoy:{' '}
-            <strong className="font-mono tabular-nums text-[#5E47DF] dark:text-[#A78BFA]">
-              {formatMinutesToHours(teamTotalTodayMinutes)}
-            </strong>{' '}
-            ({teamTotalTodayHours}h)
-          </p>
-        </div>
-
-        {/* Card 2: My Daily Goal (2h) */}
-        <div className="p-5 bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/10 rounded-xl shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Mi Jornada Diaria (Meta 2h)
-            </span>
-            <div className="w-8 h-8 rounded-lg bg-[#FF3282]/10 dark:bg-[#FF3282]/20 flex items-center justify-center shrink-0">
-              <Target className="w-4 h-4 text-[#FF3282]" />
-            </div>
-          </div>
-          <div className="flex items-baseline justify-between">
-            <span
-              className={`text-2xl font-bold font-mono tabular-nums ${
-                isMyGoalMet ? 'text-emerald-600 dark:text-emerald-400' : 'text-[#FF3282] dark:text-[#FF66A3]'
-              }`}
-            >
-              {myDailyProgress}%
-            </span>
-            <span className="text-xs text-slate-500 font-mono tabular-nums">
-              {myTodayHours}h de 2h {isMyGoalMet && '✓'}
-            </span>
-          </div>
-          <div className="w-full h-2 bg-[#EEF2F9] dark:bg-white/10 rounded-full mt-2.5 overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all duration-500 ${
-                isMyGoalMet
-                  ? 'bg-emerald-500'
-                  : 'bg-gradient-to-r from-[#003F9B] via-[#5E47DF] to-[#FF3282]'
-              }`}
-              style={{ width: `${myDailyProgress}%` }}
-            />
-          </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-2">
-            {isMyGoalMet
-              ? 'Has completado tu meta diaria de 2 horas'
-              : `Te faltan ${formatDurationHuman(Math.max(0, 120 - myTodayMinutes))} para cumplir la meta`}
-          </p>
-        </div>
-
-        {/* Card 3: Team Goal Compliance */}
-        <div className="p-5 bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/10 rounded-xl shadow-xs flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                Cumplimiento del Equipo Hoy
-              </span>
-              <div className="w-8 h-8 rounded-lg bg-[#5E47DF]/10 dark:bg-[#5E47DF]/25 flex items-center justify-center shrink-0">
-                <Users className="w-4 h-4 text-[#5E47DF] dark:text-[#A78BFA]" />
-              </div>
-            </div>
-            <div className="flex items-baseline justify-between">
-              <span className="text-2xl font-bold font-mono tabular-nums text-[#5E47DF] dark:text-[#A78BFA]">
-                {usersCompletedGoalCount} / {effectiveUsers.length}
-              </span>
-              <span className="text-xs text-slate-500">
-                {usersCompletedGoalCount === 1 ? 'cumplió la meta' : 'cumplieron la meta'}
-              </span>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowTeamProfilesPanel(!showTeamProfilesPanel)}
-            className="w-full mt-3 py-1.5 px-3 text-xs font-semibold rounded-lg bg-[#003F9B]/8 dark:bg-[#003F9B]/25 text-[#003F9B] dark:text-[#93C5FD] hover:bg-[#003F9B]/14 dark:hover:bg-[#003F9B]/35 flex items-center justify-between transition-colors cursor-pointer"
-          >
-            <span>{showTeamProfilesPanel ? 'Ocultar panel por perfil' : 'Ver panel por perfil'}</span>
-            {showTeamProfilesPanel ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-          </button>
-        </div>
-      </div>
-
       {/* PANEL DE CUMPLIMIENTO POR PERFIL */}
-      {showTeamProfilesPanel && (
-        <div className="bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/10 rounded-xl p-5 sm:p-6 shadow-xs space-y-4">
-          <div className="space-y-3 border-b border-[#E3E8F2] dark:border-white/10 pb-4">
+      <div className="bg-[#FFFAF8] dark:bg-[#1B1A20]/90 dark:backdrop-blur-md border border-[#8F9193]/25 dark:border-[#8F9193]/22 rounded-xl p-5 sm:p-6 shadow-xs dark:shadow-[0_14px_40px_-20px_rgba(0,0,0,0.72)] space-y-4">
+          <div className="space-y-3 border-b border-[#8F9193]/20 dark:border-[#8F9193]/20 pb-4">
             {/* Row 1: Title + Date/Mode Controls */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <Target className="w-4 h-4 text-[#003F9B] dark:text-[#60A5FA]" />
+                  <Target className="w-4 h-4 text-[#003F9B] dark:text-[#FF3282]" />
                   <h3 className="text-sm font-bold text-[#141313] dark:text-[#FFFAF8]">
-                    Panel de Cumplimiento por Perfil ({panelViewMode === 'day' ? 'Meta: 2h diarias' : 'Meta: 10h semanales'})
+                    Panel de cumplimiento por perfil ({panelViewMode === 'day' ? 'meta: 2 h diarias' : 'meta: 10 h semanales'})
                   </h3>
                 </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                <p className="text-xs text-slate-500 dark:text-[#A9ABAE] mt-1">
                   {panelViewMode === 'day' ? (
                     <>
-                      Fecha: <strong className="text-[#141313] dark:text-slate-200 capitalize">{formatDateSpanish(panelSelectedDate)}</strong>
+                      Fecha: <strong className="text-[#141313] dark:text-[#FFFAF8] capitalize">{formatDateSpanish(panelSelectedDate)}</strong>
                       {panelSelectedDate === todayStr ? ' (Hoy)' : panelSelectedDate === yesterdayStr ? ' (Ayer)' : ''} · Meta individual: 2 horas por día
                     </>
                   ) : (
                     <>
-                      Semana del <strong className="text-[#141313] dark:text-slate-200">{formatDateSpanish(panelMondayStr)}</strong> al <strong className="text-[#141313] dark:text-slate-200">{formatDateSpanish(panelSundayStr)}</strong> · Meta individual: 10 horas semanales
+                      Semana del <strong className="text-[#141313] dark:text-[#FFFAF8]">{formatDateSpanish(panelMondayStr)}</strong> al <strong className="text-[#141313] dark:text-[#FFFAF8]">{formatDateSpanish(panelSundayStr)}</strong> · Meta individual: 10 horas semanales
                     </>
                   )}
                 </p>
@@ -804,14 +1487,14 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
 
               {/* Time Controls */}
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center p-0.5 bg-[#F1F4FA] dark:bg-[#222128] border border-[#E3E8F2] dark:border-white/10 rounded-lg text-xs">
+                <div className="flex items-center p-0.5 bg-[#F1F4FA] dark:bg-[#141313]/80 border border-[#E3E8F2] dark:border-[#8F9193]/25 rounded-lg text-xs">
                   <button
                     type="button"
                     onClick={() => setPanelViewMode('day')}
                     className={`px-3 py-1 rounded-md font-medium transition-all cursor-pointer whitespace-nowrap ${
                       panelViewMode === 'day'
-                        ? 'bg-white dark:bg-[#2D2C36] text-[#003F9B] dark:text-[#60A5FA] shadow-2xs font-bold'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-[#141313] dark:hover:text-white'
+                        ? 'bg-white dark:bg-[#003F9B]/35 text-[#003F9B] dark:text-[#FFFAF8] shadow-2xs dark:border dark:border-[#003F9B]/60 font-bold'
+                        : 'text-slate-600 dark:text-[#A9ABAE] hover:text-[#141313] dark:hover:text-[#FFFAF8]'
                     }`}
                   >
                     Día (2h)
@@ -821,8 +1504,8 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                     onClick={() => setPanelViewMode('week')}
                     className={`px-3 py-1 rounded-md font-medium transition-all cursor-pointer whitespace-nowrap ${
                       panelViewMode === 'week'
-                        ? 'bg-white dark:bg-[#2D2C36] text-[#003F9B] dark:text-[#60A5FA] shadow-2xs font-bold'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-[#141313] dark:hover:text-white'
+                        ? 'bg-white dark:bg-[#003F9B]/35 text-[#003F9B] dark:text-[#FFFAF8] shadow-2xs dark:border dark:border-[#003F9B]/60 font-bold'
+                        : 'text-slate-600 dark:text-[#A9ABAE] hover:text-[#141313] dark:hover:text-[#FFFAF8]'
                     }`}
                   >
                     Semana (10h)
@@ -836,8 +1519,8 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                       onClick={() => setPanelSelectedDate(todayStr)}
                       className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer border whitespace-nowrap ${
                         panelSelectedDate === todayStr
-                          ? 'bg-[#003F9B]/10 dark:bg-[#003F9B]/30 border-[#003F9B]/40 text-[#003F9B] dark:text-[#93C5FD] font-semibold'
-                          : 'bg-[#F8FAFD] dark:bg-[#222128] border-[#E3E8F2] dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-[#003F9B]/35'
+                          ? 'bg-[#003F9B]/10 dark:bg-[#003F9B]/35 border-[#003F9B]/40 dark:border-[#003F9B]/70 text-[#003F9B] dark:text-[#FFFAF8] font-semibold'
+                          : 'bg-[#F8FAFD] dark:bg-[#141313]/75 border-[#E3E8F2] dark:border-[#8F9193]/25 text-slate-600 dark:text-[#D1D3D5] hover:border-[#003F9B]/35 dark:hover:border-[#5E47DF]/55'
                       }`}
                     >
                       Hoy
@@ -847,8 +1530,8 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                       onClick={() => setPanelSelectedDate(yesterdayStr)}
                       className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer border whitespace-nowrap ${
                         panelSelectedDate === yesterdayStr
-                          ? 'bg-[#003F9B]/10 dark:bg-[#003F9B]/30 border-[#003F9B]/40 text-[#003F9B] dark:text-[#93C5FD] font-semibold'
-                          : 'bg-[#F8FAFD] dark:bg-[#222128] border-[#E3E8F2] dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-[#003F9B]/35'
+                          ? 'bg-[#003F9B]/10 dark:bg-[#003F9B]/35 border-[#003F9B]/40 dark:border-[#003F9B]/70 text-[#003F9B] dark:text-[#FFFAF8] font-semibold'
+                          : 'bg-[#F8FAFD] dark:bg-[#141313]/75 border-[#E3E8F2] dark:border-[#8F9193]/25 text-slate-600 dark:text-[#D1D3D5] hover:border-[#003F9B]/35 dark:hover:border-[#5E47DF]/55'
                       }`}
                     >
                       Ayer
@@ -859,214 +1542,695 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                       value={panelSelectedDate}
                       onChange={(e) => e.target.value && setPanelSelectedDate(e.target.value)}
                       title="Seleccionar otra fecha para revisar cumplimiento"
-                      className="px-2.5 py-1 text-xs bg-[#F8FAFD] dark:bg-[#222128] border border-[#E3E8F2] dark:border-white/10 rounded-md text-[#141313] dark:text-slate-200 focus:outline-none focus:border-[#003F9B]"
+                      className="px-2.5 py-1 text-xs bg-[#F8FAFD] dark:bg-[#141313]/75 border border-[#E3E8F2] dark:border-[#8F9193]/25 rounded-md text-[#141313] dark:text-[#FFFAF8] focus:outline-none focus:border-[#003F9B] dark:focus:border-[#5E47DF]"
                     />
                   </div>
                 )}
-              </div>
-            </div>
 
-            {/* Row 2: Clean Area Filter Bar */}
-            <div className="flex flex-wrap items-center gap-1.5 pt-1">
-              <span className="text-[11px] font-medium text-slate-400 mr-1">Filtrar área:</span>
-              {(['all', ...DEPARTMENT_AREAS] as const).map((area) => {
-                const isActive = panelAreaFilter === area;
-                const areaStyle = area === 'all' ? null : getAreaStyle(area);
-                return (
+                {/* Multi-select Area Filter Dropdown */}
+                <div className="relative" ref={areaFilterDropdownRef}>
                   <button
-                    key={area}
-                    onClick={() => setPanelAreaFilter(area)}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-                      isActive
-                        ? 'bg-[#003F9B] text-white shadow-2xs font-semibold'
-                        : 'bg-[#F5F7FB] dark:bg-[#222128] text-slate-600 dark:text-slate-300 hover:text-[#141313] dark:hover:text-white border border-transparent hover:border-[#E3E8F2] dark:hover:border-white/15'
+                    type="button"
+                    aria-haspopup="listbox"
+                    aria-expanded={showAreaFilterDropdown}
+                    onClick={() => setShowAreaFilterDropdown((prev) => !prev)}
+                    className={`inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer whitespace-nowrap max-w-[240px] ${
+                      selectedPanelAreas.length > 0
+                        ? 'bg-[#003F9B]/10 dark:bg-[#003F9B]/35 border-[#003F9B]/40 dark:border-[#003F9B]/70 text-[#003F9B] dark:text-[#FFFAF8] font-semibold'
+                        : 'bg-[#F8FAFD] dark:bg-[#141313]/75 border-[#E3E8F2] dark:border-[#8F9193]/25 text-slate-700 dark:text-[#FFFAF8] hover:border-[#003F9B]/40 dark:hover:border-[#5E47DF]/55'
                     }`}
                   >
-                    {areaStyle && !isActive && (
-                      <span className={`w-1.5 h-1.5 rounded-full ${areaStyle.dotClass}`} />
+                    <Filter className="w-3.5 h-3.5 shrink-0 opacity-75" />
+                    {selectedPanelAreas.length === 0 ? (
+                      <span className="truncate">Filtrar área: Todas</span>
+                    ) : selectedPanelAreas.length === 1 ? (
+                      <span className="flex items-center gap-1.5 min-w-0">
+                        <span
+                          className={`w-2 h-2 rounded-full shrink-0 ${getAreaStyle(selectedPanelAreas[0]).dotClass}`}
+                        />
+                        <span className="truncate">{selectedPanelAreas[0]}</span>
+                      </span>
+                    ) : (
+                      <span className="truncate">
+                        {selectedPanelAreas.length} áreas seleccionadas
+                      </span>
                     )}
-                    <span>{area === 'all' ? 'Todos' : area}</span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 shrink-0 opacity-70 transition-transform ${
+                        showAreaFilterDropdown ? 'rotate-180' : ''
+                      }`}
+                    />
                   </button>
-                );
-              })}
+
+                  {showAreaFilterDropdown && (
+                    <div
+                      role="listbox"
+                      aria-multiselectable="true"
+                      aria-label="Filtrar por área"
+                      className="absolute left-0 sm:left-auto sm:right-0 mt-1.5 w-72 z-20 bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-[#8F9193]/28 rounded-xl shadow-lg shadow-slate-900/10 dark:shadow-black/60 overflow-hidden"
+                    >
+                      <div className="py-1.5">
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={selectedPanelAreas.length === 0}
+                          onClick={() => setSelectedPanelAreas([])}
+                          className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs transition-colors cursor-pointer ${
+                            selectedPanelAreas.length === 0
+                              ? 'bg-[#003F9B]/10 dark:bg-[#003F9B]/35 text-[#003F9B] dark:text-[#FFFAF8] font-semibold'
+                              : 'text-slate-700 dark:text-[#D1D3D5] hover:bg-[#F8FAFD] dark:hover:bg-[#5E47DF]/15'
+                          }`}
+                        >
+                          <span>Todas las áreas</span>
+                          {selectedPanelAreas.length === 0 && (
+                            <Check className="w-3.5 h-3.5 shrink-0" />
+                          )}
+                        </button>
+
+                        <div className="my-1 border-t border-[#E3E8F2] dark:border-[#8F9193]/20" />
+
+                        <div className="max-h-60 overflow-y-auto">
+                          {DEPARTMENT_AREAS.map((area) => {
+                            const isChecked = selectedPanelAreas.includes(area);
+                            const areaStyle = getAreaStyle(area);
+                            return (
+                              <button
+                                key={area}
+                                type="button"
+                                role="option"
+                                aria-selected={isChecked}
+                                onClick={() => togglePanelArea(area)}
+                                className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs transition-colors cursor-pointer ${
+                                  isChecked
+                                    ? 'bg-[#003F9B]/8 dark:bg-[#003F9B]/30 text-[#003F9B] dark:text-[#FFFAF8] font-semibold'
+                                    : 'text-slate-700 dark:text-[#D1D3D5] hover:bg-[#F8FAFD] dark:hover:bg-[#5E47DF]/15'
+                                }`}
+                              >
+                                <span className="flex items-center gap-2.5 min-w-0">
+                                  <span
+                                    className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
+                                      isChecked
+                                        ? 'bg-[#003F9B] border-[#003F9B] text-white'
+                                        : 'border-slate-300 dark:border-[#8F9193]/40 bg-white dark:bg-[#141313]/75'
+                                    }`}
+                                  >
+                                    {isChecked && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                                  </span>
+                                  <span
+                                    className={`w-2 h-2 rounded-full shrink-0 ${areaStyle.dotClass}`}
+                                  />
+                                  <span className="truncate text-left">{area}</span>
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {selectedPanelAreas.length > 0 && (
+                        <div className="px-3 py-2 border-t border-[#E3E8F2] dark:border-[#8F9193]/20 bg-[#F8FAFD] dark:bg-[#141313]/75 flex items-center justify-between text-[11px]">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedPanelAreas([])}
+                            className="text-slate-500 dark:text-[#A9ABAE] hover:text-rose-600 dark:hover:text-[#FF3282] font-medium cursor-pointer"
+                          >
+                            Limpiar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setShowAreaFilterDropdown(false)}
+                            className="px-2.5 py-1 rounded-md bg-[#003F9B] hover:bg-[#00327D] text-white font-semibold cursor-pointer"
+                          >
+                            Listo
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Grid of Profile Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
-            {displayedProfiles.map((stat) => {
-              const isCurrentUser = stat.user.id === currentUser.id;
-              const areaStyle = getAreaStyle(stat.user.area);
-
-              return (
-                <div
-                  key={stat.user.id}
-                  className={`p-4 rounded-xl border transition-all ${
-                    isCurrentUser
-                      ? 'bg-[#003F9B]/[0.04] dark:bg-[#003F9B]/20 border-[#003F9B]/40 dark:border-[#5E47DF]/55 ring-1 ring-[#003F9B]/15'
-                      : 'bg-[#F8FAFD] dark:bg-[#222128] border-[#E3E8F2] dark:border-white/10 hover:border-[#5E47DF]/40'
-                  }`}
-                >
-                  {/* Profile Header */}
-                  <div className="flex items-start justify-between gap-2 mb-3">
-                    <div className="flex items-center gap-2.5 truncate">
-                      <div
-                        className={`w-8 h-8 rounded-full border text-[11px] font-bold flex items-center justify-center shrink-0 ${areaStyle.avatarClass}`}
-                      >
-                        {getInitials(stat.user.name)}
-                      </div>
-                      <div className="truncate">
-                        <span className="font-semibold text-xs text-[#141313] dark:text-[#FFFAF8] block truncate">
-                          {stat.user.name}
-                        </span>
-                        <span className={`text-[10px] font-semibold block ${areaStyle.labelClass}`}>
-                          {stat.user.area}
-                          {isCurrentUser && (
-                            <span className="text-slate-500 dark:text-slate-400 font-normal"> · Tu perfil</span>
-                          )}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Status indicator */}
-                    {stat.isGoalMet ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/70 shrink-0 whitespace-nowrap">
-                        <CheckCircle2 className="w-3 h-3" />
-                        {targetGoalHours}h ✓
-                      </span>
-                    ) : stat.hours > 0 ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded-md bg-[#5E47DF]/10 dark:bg-[#5E47DF]/25 text-[#5E47DF] dark:text-[#C4B5FD] border border-[#5E47DF]/25 shrink-0 font-mono tabular-nums">
-                        {stat.progress}%
-                      </span>
-                    ) : (
-                      <span className="text-[10px] font-mono text-slate-400 shrink-0 pt-0.5">
-                        0h / {targetGoalHours}h
-                      </span>
-                    )}
+          {/* Two-column layout: Left = Logged-in user's progress only, Right = Ranking (descending hours) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* RIGHT: Team Ranking (all users including logged-in user), descending order */}
+            <div className="lg:col-span-5 order-2 lg:order-2 bg-gradient-to-br from-[#003F9B]/[0.17] via-[#FFFAF8]/60 to-[#5E47DF]/[0.13] dark:from-[#003F9B]/34 dark:via-[#1B1A20]/65 dark:to-[#5E47DF]/24 backdrop-blur-lg border border-[#003F9B]/32 dark:border-[#5E47DF]/38 shadow-[inset_0_1px_0_rgba(255,250,248,0.8),0_10px_28px_-12px_rgba(0,63,155,0.28)] dark:shadow-[inset_0_1px_0_rgba(255,250,248,0.12),0_12px_32px_-14px_rgba(0,0,0,0.55)] rounded-xl p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#E3E8F2] dark:border-[#8F9193]/20">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-7 h-7 rounded-lg bg-amber-500/12 dark:bg-[#FF3282]/22 flex items-center justify-center shrink-0">
+                    <Trophy className="w-3.5 h-3.5 text-amber-600 dark:text-[#FF3282]" />
                   </div>
+                  <div className="min-w-0">
+                    <h4 className="text-xs font-bold text-[#141313] dark:text-[#FFFAF8] truncate">
+                      Ranking del equipo
+                    </h4>
+                    <p className="text-[11px] text-slate-500 dark:text-[#A9ABAE] truncate">
+                      De mayor a menor carga horaria
+                    </p>
+                  </div>
+                </div>
+                <span className="text-[10px] font-semibold font-mono text-slate-500 dark:text-[#A9ABAE] shrink-0">
+                  {rankingUsers.length} {rankingUsers.length === 1 ? 'persona' : 'personas'}
+                </span>
+              </div>
 
-                  {/* Hours & Progress */}
-                  <div className="space-y-2 my-2.5">
-                    <div className="flex items-baseline justify-between text-xs font-mono tabular-nums">
-                      <span className="font-bold text-[#141313] dark:text-[#FFFAF8]">
-                        {formatDurationHuman(stat.minutes)}
-                      </span>
-                      <span className="text-slate-400 text-[11px]">
-                        {stat.hours}h de {targetGoalHours}h
-                      </span>
-                    </div>
+              {rankingUsers.length === 0 ? (
+                <div className="py-8 text-center text-xs text-slate-400 dark:text-[#A9ABAE]">
+                  No hay colaboradores para este filtro de área.
+                </div>
+              ) : (
+                <div className="max-h-[420px] overflow-y-auto space-y-2 pr-1">
+                  {rankingUsers.map((stat, idx) => {
+                    const position = idx + 1;
+                    const isLoggedInUser = stat.user.id === loggedInUser.id;
+                    const areaStyle = getAreaStyle(stat.user.area);
+                    const positionBadgeClass =
+                      position === 1 && stat.minutes > 0
+                        ? 'bg-amber-100 dark:bg-[#FF3282]/25 text-amber-700 dark:text-[#FFFAF8] border-amber-300/70 dark:border-[#FF3282]/55'
+                        : position === 2 && stat.minutes > 0
+                        ? 'bg-slate-200 dark:bg-[#5E47DF]/30 text-slate-700 dark:text-[#FFFAF8] border-slate-300 dark:border-[#5E47DF]/55'
+                        : position === 3 && stat.minutes > 0
+                        ? 'bg-orange-100 dark:bg-[#003F9B]/35 text-orange-700 dark:text-[#FFFAF8] border-orange-300/70 dark:border-[#003F9B]/60'
+                        : 'bg-white dark:bg-[#141313]/75 text-slate-500 dark:text-[#A9ABAE] border-[#E3E8F2] dark:border-[#8F9193]/25';
 
-                    <div className="w-full h-1.5 bg-[#E3E8F2] dark:bg-white/10 rounded-full overflow-hidden">
+                    return (
                       <div
-                        className={`h-full rounded-full transition-all ${
-                          stat.isGoalMet
-                            ? 'bg-emerald-500'
-                            : stat.hours > 0
-                            ? 'bg-gradient-to-r from-[#003F9B] via-[#5E47DF] to-[#FF3282]'
-                            : 'bg-slate-300 dark:bg-white/15'
+                        key={stat.user.id}
+                        className={`p-3 rounded-lg border transition-colors space-y-2 ${
+                          isLoggedInUser
+                            ? 'bg-[#003F9B]/[0.05] dark:bg-[#003F9B]/26 border-[#003F9B]/40 dark:border-[#5E47DF]/60 ring-1 ring-[#003F9B]/10 dark:ring-[#5E47DF]/25'
+                            : 'bg-white dark:bg-[#141313]/65 border-[#E3E8F2] dark:border-[#8F9193]/22 hover:border-[#5E47DF]/40 dark:hover:border-[#5E47DF]/55'
                         }`}
-                        style={{ width: `${Math.min(100, stat.progress)}%` }}
-                      />
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span
+                              className={`w-6 h-6 rounded-md border text-[10px] font-bold font-mono flex items-center justify-center shrink-0 ${positionBadgeClass}`}
+                              title={`Puesto #${position}`}
+                            >
+                              #{position}
+                            </span>
+                            <div
+                              className={`w-7 h-7 rounded-full border text-[10px] font-bold flex items-center justify-center shrink-0 ${areaStyle.avatarClass}`}
+                            >
+                              {getInitials(stat.user.name)}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className="font-semibold text-xs text-[#141313] dark:text-[#FFFAF8] truncate">
+                                  {stat.user.name}
+                                </span>
+                                {isLoggedInUser && (
+                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#003F9B]/12 dark:bg-[#003F9B]/45 text-[#003F9B] dark:text-[#FFFAF8] dark:border dark:border-[#003F9B]/70 shrink-0">
+                                    Vos
+                                  </span>
+                                )}
+                              </div>
+                              <span className={`text-[10px] font-medium block truncate ${areaStyle.labelClass}`}>
+                                {stat.user.area}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="text-right shrink-0">
+                            <span className="block text-xs font-bold font-mono tabular-nums text-[#141313] dark:text-[#FFFAF8]">
+                              {formatDurationHuman(stat.minutes)}
+                            </span>
+                            {stat.isGoalMet ? (
+                              <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[#003F9B] dark:text-[#B8A9FF]">
+                                <CheckCircle2 className="w-2.5 h-2.5" />
+                                Meta ✓
+                              </span>
+                            ) : (
+                              <span className="text-[10px] font-mono tabular-nums text-[#5C5E60] dark:text-[#A9ABAE]">
+                                {stat.progress}%
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="w-full h-1.5 bg-[#8F9193]/20 dark:bg-[#8F9193]/22 rounded-full overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all ${
+                              stat.isGoalMet
+                                ? 'bg-[#003F9B] dark:bg-[#5E47DF]'
+                                : stat.hours > 0
+                                ? 'bg-gradient-to-r from-[#003F9B] via-[#5E47DF] to-[#FF3282]'
+                                : 'bg-[#8F9193]/35 dark:bg-[#8F9193]/25'
+                            }`}
+                            style={{ width: `${Math.min(100, stat.progress)}%` }}
+                          />
+                        </div>
+
+                        <div className="flex items-center justify-between text-[10px] pt-0.5">
+                          <span className="text-slate-400 dark:text-[#A9ABAE]">
+                            {stat.entriesCount} {stat.entriesCount === 1 ? 'registro' : 'registros'}
+                          </span>
+                          <div className="flex items-center gap-2.5">
+                            {onSelectUser && !isLoggedInUser && (
+                              <button
+                                type="button"
+                                onClick={() => onSelectUser(stat.user)}
+                                className="text-[#003F9B] dark:text-[#B8A9FF] hover:text-[#FF3282] dark:hover:text-[#FF3282] hover:underline font-semibold cursor-pointer"
+                                title={`Cambiar a usar el perfil de ${stat.user.name}`}
+                              >
+                                Usar perfil
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setFilterUser(stat.user.id)}
+                              className="text-slate-500 dark:text-[#A9ABAE] hover:text-[#141313] dark:hover:text-[#FFFAF8] hover:underline cursor-pointer"
+                              title={`Filtrar lista de tareas para ver solo a ${stat.user.name}`}
+                            >
+                              Ver tareas
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* LEFT: Only the progress of the user who logged in with legajo and password + moved summary cards */}
+            <div className="lg:col-span-7 order-1 lg:order-1 space-y-4">
+              {(() => {
+                const stat = loggedInUserStat;
+                const areaStyle = getAreaStyle(stat.user.area);
+                const remainingMinutes = Math.max(0, targetGoalHours * 60 - stat.minutes);
+
+                return (
+                  <div className="p-5 sm:p-6 rounded-xl border bg-gradient-to-br from-[#003F9B]/[0.18] via-[#5E47DF]/[0.12] to-[#FF3282]/[0.15] dark:from-[#003F9B]/40 dark:via-[#5E47DF]/28 dark:to-[#FF3282]/26 backdrop-blur-lg border-[#003F9B]/38 dark:border-[#5E47DF]/45 shadow-[inset_0_1px_0_rgba(255,250,248,0.85),0_12px_34px_-14px_rgba(0,63,155,0.32)] dark:shadow-[inset_0_1px_0_rgba(255,250,248,0.14),0_14px_36px_-16px_rgba(0,0,0,0.58)] space-y-5">
+                    {/* Profile Header */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div
+                          className={`w-12 h-12 rounded-full border text-sm font-bold flex items-center justify-center shrink-0 ${areaStyle.avatarClass}`}
+                        >
+                          {getInitials(stat.user.name)}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-bold text-base text-[#141313] dark:text-[#FFFAF8] truncate">
+                              {stat.user.name}
+                            </span>
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#003F9B]/10 dark:bg-[#003F9B]/40 text-[#003F9B] dark:text-[#FFFAF8] dark:border dark:border-[#003F9B]/65">
+                              Tu cuenta
+                            </span>
+                          </div>
+                          <span className={`text-xs font-semibold block mt-0.5 ${areaStyle.labelClass}`}>
+                            {stat.user.area}
+                            {stat.user.legajo && (
+                              <span className="text-slate-500 dark:text-[#A9ABAE] font-normal font-mono">
+                                {' '}· Legajo: {stat.user.legajo}
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                      </div>
+
+                      {stat.isGoalMet ? (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-lg bg-[#003F9B] dark:bg-[#5E47DF] text-[#FFFAF8] shadow-xs shrink-0 self-start sm:self-auto whitespace-nowrap">
+                          <CheckCircle2 className="w-4 h-4" />
+                          Meta cumplida ({targetGoalHours}h ✓)
+                        </span>
+                      ) : stat.hours > 0 ? (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-lg bg-[#FFFAF8]/80 dark:bg-[#141313]/70 text-[#5E47DF] dark:text-[#FFFAF8] border border-[#5E47DF]/30 dark:border-[#5E47DF]/55 shrink-0 self-start sm:self-auto font-mono tabular-nums">
+                          {stat.progress}% completado
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center px-3 py-1 text-xs font-mono text-[#5C5E60] dark:text-[#A9ABAE] bg-[#FFFAF8]/75 dark:bg-[#141313]/65 border border-[#8F9193]/25 dark:border-[#8F9193]/25 rounded-lg shrink-0 self-start sm:self-auto">
+                          0h / {targetGoalHours}h
+                        </span>
+                      )}
                     </div>
 
-                    {/* Notice if live timer is currently running for this user */}
-                    {stat.hasRunningTimer && (
-                      <div className="mt-1.5 px-2.5 py-1.5 rounded-lg bg-[#FF3282]/10 dark:bg-[#FF3282]/20 border border-[#FF3282]/30 text-[10px] text-[#D91B66] dark:text-[#FF85B3] flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#FF3282] shrink-0" />
-                        <span className="font-medium">
-                          +{formatDurationHuman(Math.floor(stat.runningLiveSeconds / 60), {
-                            seconds: stat.runningLiveSeconds,
-                            showSeconds: true,
-                          })}{' '}
-                          en curso (Guardar para sumar)
+                    {/* Hours & Progress */}
+                    <div className="space-y-3 bg-[#FFFAF8]/85 dark:bg-[#141313]/70 backdrop-blur-sm border border-[#003F9B]/18 dark:border-[#8F9193]/22 rounded-xl p-4 sm:p-5">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 font-mono tabular-nums">
+                        <div>
+                          <span className="text-3xl font-bold text-[#141313] dark:text-[#FFFAF8]">
+                            {formatDurationHuman(stat.minutes)}
+                          </span>
+                          <span className="text-xs text-[#5C5E60] dark:text-[#A9ABAE] ml-2 font-sans">
+                            {panelViewMode === 'day' ? 'registradas en el día' : 'registradas en la semana'}
+                          </span>
+                        </div>
+                        <span className="text-xs font-semibold text-[#5C5E60] dark:text-[#A9ABAE]">
+                          {stat.hours}h de {targetGoalHours}h
                         </span>
                       </div>
-                    )}
-                  </div>
 
-                  {/* Footer / Quick Actions */}
-                  <div className="flex items-center justify-between pt-2.5 border-t border-[#E3E8F2]/80 dark:border-white/8 text-[11px]">
-                    <span className="text-slate-500 dark:text-slate-400 text-[10px]">
-                      {stat.entriesCount} {stat.entriesCount === 1 ? 'registro' : 'registros'}
-                    </span>
+                      <div className="w-full h-3 bg-[#8F9193]/20 dark:bg-[#8F9193]/22 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all ${
+                            stat.isGoalMet
+                              ? 'bg-[#003F9B] dark:bg-[#5E47DF]'
+                              : stat.hours > 0
+                              ? 'bg-gradient-to-r from-[#003F9B] via-[#5E47DF] to-[#FF3282]'
+                              : 'bg-[#8F9193]/35 dark:bg-[#8F9193]/25'
+                          }`}
+                          style={{ width: `${Math.min(100, stat.progress)}%` }}
+                        />
+                      </div>
 
-                    <div className="flex items-center gap-2.5">
-                      {onSelectUser && !isCurrentUser && (
-                        <button
-                          type="button"
-                          onClick={() => onSelectUser(stat.user)}
-                          className="text-[#003F9B] dark:text-[#60A5FA] hover:text-[#FF3282] hover:underline font-semibold cursor-pointer"
-                          title={`Cambiar a usar el perfil de ${stat.user.name}`}
-                        >
-                          Usar perfil
-                        </button>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className={stat.isGoalMet ? 'text-[#003F9B] dark:text-[#B8A9FF] font-semibold' : 'text-[#5C5E60] dark:text-[#A9ABAE]'}>
+                          {stat.isGoalMet
+                            ? `¡Excelente! Alcanzaste tu meta de ${targetGoalHours} horas.`
+                            : `Te faltan ${formatDurationHuman(remainingMinutes)} para cumplir la meta de ${targetGoalHours}h.`}
+                        </span>
+                        {loggedInUserRank > 0 && (
+                          <span className="text-[11px] font-medium text-slate-500 dark:text-[#A9ABAE] font-mono tabular-nums">
+                            Posición general: <strong className="text-[#003F9B] dark:text-[#FFFAF8]">#{loggedInUserRank}</strong> de {rankedAllUsersStats.length}
+                          </span>
+                        )}
+                      </div>
+
+                      {stat.hasRunningTimer && (
+                        <div className="mt-2 px-3 py-2 rounded-lg bg-[#FF3282]/10 dark:bg-[#FF3282]/20 border border-[#FF3282]/30 dark:border-[#FF3282]/45 text-xs text-[#D91B66] dark:text-[#FFFAF8] flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full bg-[#FF3282] shrink-0" />
+                          <span className="font-medium">
+                            +{formatDurationHuman(Math.floor(stat.runningLiveSeconds / 60), {
+                              seconds: stat.runningLiveSeconds,
+                              showSeconds: true,
+                            })}{' '}
+                            en curso · Guardá para sumar
+                          </span>
+                        </div>
                       )}
+                    </div>
+
+                    {/* Footer / Summary & Quick Action */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
+                      <span className="text-slate-600 dark:text-[#D1D3D5] font-medium">
+                        {stat.entriesCount} {stat.entriesCount === 1 ? 'registro cargado' : 'registros cargados'} en este período
+                      </span>
+
                       <button
                         type="button"
                         onClick={() => setFilterUser(stat.user.id)}
-                        className="text-slate-500 dark:text-slate-400 hover:text-[#141313] dark:hover:text-white hover:underline cursor-pointer"
+                        className="px-3.5 py-1.5 rounded-lg bg-white dark:bg-[#141313]/75 border border-[#E3E8F2] dark:border-[#8F9193]/28 text-[#003F9B] dark:text-[#FFFAF8] hover:border-[#003F9B]/45 dark:hover:border-[#5E47DF]/65 hover:bg-[#003F9B]/5 dark:hover:bg-[#5E47DF]/20 font-semibold transition-colors cursor-pointer"
                         title={`Filtrar lista de tareas para ver solo a ${stat.user.name}`}
                       >
-                        Ver tareas
+                        Ver mis tareas
                       </button>
                     </div>
                   </div>
+                );
+              })()}
+
+              {/* Moved Summary Cards: Mi Jornada & Cumplimiento del Equipo (synced with Día/Semana filter) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* Card: Mi Jornada (updates with Day 2h / Week 10h) */}
+                <div className="p-4 sm:p-5 bg-gradient-to-br from-[#FF3282]/[0.19] via-[#FFFAF8]/58 to-[#5E47DF]/[0.13] dark:from-[#FF3282]/34 dark:via-[#1B1A20]/65 dark:to-[#5E47DF]/24 backdrop-blur-lg border border-[#FF3282]/38 dark:border-[#FF3282]/45 shadow-[inset_0_1px_0_rgba(255,250,248,0.85),0_10px_28px_-12px_rgba(255,50,130,0.28)] dark:shadow-[inset_0_1px_0_rgba(255,250,248,0.12),0_12px_32px_-14px_rgba(0,0,0,0.55)] rounded-xl">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-semibold text-slate-500 dark:text-[#D1D3D5]">
+                      Mi jornada
+                    </span>
+                    <div className="w-8 h-8 rounded-lg bg-[#FF3282]/10 dark:bg-[#FF3282]/22 flex items-center justify-center shrink-0">
+                      <Target className="w-4 h-4 text-[#FF3282]" />
+                    </div>
+                  </div>
+                  <div className="flex items-baseline justify-between">
+                    <span
+                      className={`text-2xl font-bold font-mono tabular-nums ${
+                        loggedInUserStat.isGoalMet
+                          ? 'text-[#003F9B] dark:text-[#B8A9FF]'
+                          : 'text-[#D91B66] dark:text-[#FF3282]'
+                      }`}
+                    >
+                      {loggedInUserStat.progress}%
+                    </span>
+                    <span className="text-xs text-[#5C5E60] dark:text-[#A9ABAE] font-mono tabular-nums">
+                      {loggedInUserStat.hours} h de {targetGoalHours} h {loggedInUserStat.isGoalMet && '✓'}
+                    </span>
+                  </div>
+                  <div className="w-full h-2 bg-[#8F9193]/20 dark:bg-[#8F9193]/22 rounded-full mt-2.5 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        loggedInUserStat.isGoalMet
+                          ? 'bg-[#003F9B] dark:bg-[#5E47DF]'
+                          : 'bg-gradient-to-r from-[#003F9B] via-[#5E47DF] to-[#FF3282]'
+                      }`}
+                      style={{ width: `${Math.min(100, loggedInUserStat.progress)}%` }}
+                    />
+                  </div>
+                  <p className="text-[11px] text-[#5C5E60] dark:text-[#A9ABAE] mt-2">
+                    {loggedInUserStat.isGoalMet
+                      ? `Completaste tu meta de ${targetGoalHours} horas.`
+                      : `Te faltan ${formatDurationHuman(
+                          Math.max(0, targetGoalHours * 60 - loggedInUserStat.minutes)
+                        )} para cumplir la meta.`}
+                  </p>
                 </div>
-              );
-            })}
+
+                {/* Card: Cumplimiento del Equipo (updates with Day 2h / Week 10h) */}
+                <div className="p-4 sm:p-5 bg-gradient-to-br from-[#5E47DF]/[0.19] via-[#FFFAF8]/58 to-[#003F9B]/[0.15] dark:from-[#5E47DF]/36 dark:via-[#1B1A20]/65 dark:to-[#003F9B]/30 backdrop-blur-lg border border-[#5E47DF]/38 dark:border-[#5E47DF]/50 shadow-[inset_0_1px_0_rgba(255,250,248,0.85),0_10px_28px_-12px_rgba(94,71,223,0.3)] dark:shadow-[inset_0_1px_0_rgba(255,250,248,0.12),0_12px_32px_-14px_rgba(0,0,0,0.55)] rounded-xl flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-semibold text-slate-500 dark:text-[#D1D3D5]">
+                        Cumplimiento del equipo
+                      </span>
+                      <div className="w-8 h-8 rounded-lg bg-[#5E47DF]/10 dark:bg-[#5E47DF]/25 flex items-center justify-center shrink-0">
+                        <Users className="w-4 h-4 text-[#5E47DF] dark:text-[#B8A9FF]" />
+                      </div>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-2xl font-bold font-mono tabular-nums text-[#5E47DF] dark:text-[#FFFAF8]">
+                        {usersCompletedGoalCount} / {effectiveUsers.length}
+                      </span>
+                      <span className="text-xs text-slate-500 dark:text-[#A9ABAE]">
+                        {usersCompletedGoalCount === 1 ? 'cumplió la meta' : 'cumplieron la meta'}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="mt-3 pt-2.5 border-t border-[#E3E8F2] dark:border-[#8F9193]/22 flex items-center justify-between gap-2 text-xs">
+                    <span className="text-slate-500 dark:text-[#A9ABAE]">
+                      Total del equipo:
+                    </span>
+                    <span className="font-bold font-mono tabular-nums text-[#003F9B] dark:text-[#B8A9FF]">
+                      {formatMinutesToHours(teamTotalTodayMinutes)}{' '}
+                      <span className="text-[11px] font-normal text-slate-500 dark:text-[#A9ABAE]">
+                        ({teamTotalTodayHours}h)
+                      </span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-      )}
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2">
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            placeholder="Buscar por tarea, colaborador o proyecto..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/10 rounded-lg text-[#141313] dark:text-[#FFFAF8] focus:outline-none focus:ring-2 focus:ring-[#003F9B]/20 focus:border-[#003F9B]"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Filter by User */}
-          <div className="flex items-center gap-1.5">
-            <UserIcon className="w-3.5 h-3.5 text-slate-400" />
-            <select
-              value={filterUser}
-              onChange={(e) => setFilterUser(e.target.value)}
-              className="px-3 py-2 text-xs bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/10 rounded-lg text-[#141313] dark:text-slate-200 focus:outline-none focus:border-[#003F9B]"
-            >
-              <option value="all">Todos los colaboradores ({effectiveUsers.length})</option>
-              <option value="my_entries">Solo mis tareas ({currentUser.name})</option>
-              <optgroup label="Filtrar por integrante">
-                {effectiveUsers.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name} ({u.area})
-                  </option>
-                ))}
-              </optgroup>
-            </select>
+      <div className="space-y-3 pt-2">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="relative flex-1 max-w-md">
+            <Search className="w-4 h-4 text-slate-400 dark:text-[#8F9193] absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Buscar por tarea, colaborador o proyecto..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-white dark:bg-[#1B1A20]/90 border border-[#E3E8F2] dark:border-[#8F9193]/25 rounded-lg text-[#141313] dark:text-[#FFFAF8] dark:placeholder:text-[#8F9193] focus:outline-none focus:ring-2 focus:ring-[#003F9B]/20 dark:focus:ring-[#5E47DF]/30 focus:border-[#003F9B] dark:focus:border-[#5E47DF]"
+            />
           </div>
 
-          {/* Filter by Project */}
-          <div className="flex items-center gap-1.5">
-            <Filter className="w-3.5 h-3.5 text-slate-400" />
-            <select
-              value={filterProject}
-              onChange={(e) => setFilterProject(e.target.value)}
-              className="px-3 py-2 text-xs bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/10 rounded-lg text-[#141313] dark:text-slate-200 focus:outline-none focus:border-[#003F9B]"
-            >
-              <option value="all">Todos los proyectos / áreas</option>
-              {allProjectNames.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Filter by Period (weekly default, day, month, custom calendar range, full history) */}
+            <div className="flex items-center gap-1.5">
+              <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-[#8F9193]" />
+              <select
+                value={entriesPeriodMode}
+                onChange={(e) =>
+                  setEntriesPeriodMode(
+                    e.target.value as 'week' | 'day' | 'month' | 'range' | 'all'
+                  )
+                }
+                aria-label="Filtrar tareas por período"
+                className="px-3 py-2 text-xs bg-white dark:bg-[#1B1A20]/90 border border-[#E3E8F2] dark:border-[#8F9193]/25 rounded-lg text-[#141313] dark:text-[#FFFAF8] focus:outline-none focus:border-[#003F9B] dark:focus:border-[#5E47DF]"
+              >
+                <option value="week">Por semana</option>
+                <option value="day">Por día</option>
+                <option value="month">Por mes</option>
+                <option value="range">Rango de fechas</option>
+                <option value="all">Histórico completo</option>
+              </select>
+            </div>
+
+            {/* Filter by User */}
+            <div className="flex items-center gap-1.5">
+              <UserIcon className="w-3.5 h-3.5 text-slate-400 dark:text-[#8F9193]" />
+              <select
+                value={filterUser}
+                onChange={(e) => setFilterUser(e.target.value)}
+                className="px-3 py-2 text-xs bg-white dark:bg-[#1B1A20]/90 border border-[#E3E8F2] dark:border-[#8F9193]/25 rounded-lg text-[#141313] dark:text-[#FFFAF8] focus:outline-none focus:border-[#003F9B] dark:focus:border-[#5E47DF]"
+              >
+                <option value="all">Todos los colaboradores ({effectiveUsers.length})</option>
+                <option value="my_entries">Solo mis tareas ({currentUser.name})</option>
+                <optgroup label="Filtrar por integrante">
+                  {effectiveUsers.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name} ({u.area})
+                    </option>
+                  ))}
+                </optgroup>
+              </select>
+            </div>
+
+            {/* Filter by Project */}
+            <div className="flex items-center gap-1.5">
+              <Filter className="w-3.5 h-3.5 text-slate-400 dark:text-[#8F9193]" />
+              <select
+                value={filterProject}
+                onChange={(e) => setFilterProject(e.target.value)}
+                className="px-3 py-2 text-xs bg-white dark:bg-[#1B1A20]/90 border border-[#E3E8F2] dark:border-[#8F9193]/25 rounded-lg text-[#141313] dark:text-[#FFFAF8] focus:outline-none focus:border-[#003F9B] dark:focus:border-[#5E47DF]"
+              >
+                <option value="all">Todos los proyectos / áreas</option>
+                {allProjectNames.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* Period Picker & Summary Bar */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 px-3.5 py-2.5 bg-white dark:bg-[#1B1A20]/90 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            {entriesPeriodMode === 'week' && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => shiftEntriesWeek(-1)}
+                  title="Semana anterior"
+                  aria-label="Semana anterior"
+                  className="p-1 rounded-md border border-[#E3E8F2] dark:border-[#8F9193]/25 bg-[#F8FAFD] dark:bg-[#141313]/75 text-slate-600 dark:text-[#D1D3D5] hover:border-[#003F9B]/40 dark:hover:border-[#5E47DF]/55 cursor-pointer"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <input
+                  type="date"
+                  value={entriesWeekDate}
+                  onChange={(e) => e.target.value && setEntriesWeekDate(e.target.value)}
+                  title="Elegir una fecha para ver su semana"
+                  className="px-2.5 py-1 text-xs bg-[#F8FAFD] dark:bg-[#141313]/75 border border-[#E3E8F2] dark:border-[#8F9193]/25 rounded-md text-[#141313] dark:text-[#FFFAF8] focus:outline-none focus:border-[#003F9B] dark:focus:border-[#5E47DF]"
+                />
+                <button
+                  type="button"
+                  onClick={() => shiftEntriesWeek(1)}
+                  title="Semana siguiente"
+                  aria-label="Semana siguiente"
+                  className="p-1 rounded-md border border-[#E3E8F2] dark:border-[#8F9193]/25 bg-[#F8FAFD] dark:bg-[#141313]/75 text-slate-600 dark:text-[#D1D3D5] hover:border-[#003F9B]/40 dark:hover:border-[#5E47DF]/55 cursor-pointer"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+                {!isViewingCurrentWeek && (
+                  <button
+                    type="button"
+                    onClick={() => setEntriesWeekDate(todayStr)}
+                    className="px-2 py-1 text-[11px] font-semibold rounded-md bg-[#003F9B]/10 dark:bg-[#003F9B]/35 text-[#003F9B] dark:text-[#FFFAF8] dark:border dark:border-[#003F9B]/60 hover:bg-[#003F9B]/20 cursor-pointer"
+                  >
+                    Esta semana
+                  </button>
+                )}
+              </div>
+            )}
+
+            {entriesPeriodMode === 'day' && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <input
+                  type="date"
+                  value={entriesDayDate}
+                  onChange={(e) => e.target.value && setEntriesDayDate(e.target.value)}
+                  className="px-2.5 py-1 text-xs bg-[#F8FAFD] dark:bg-[#141313]/75 border border-[#E3E8F2] dark:border-[#8F9193]/25 rounded-md text-[#141313] dark:text-[#FFFAF8] focus:outline-none focus:border-[#003F9B] dark:focus:border-[#5E47DF]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setEntriesDayDate(todayStr)}
+                  className={`px-2 py-1 text-[11px] font-medium rounded-md border cursor-pointer ${
+                    entriesDayDate === todayStr
+                      ? 'bg-[#003F9B]/10 dark:bg-[#003F9B]/35 border-[#003F9B]/40 dark:border-[#003F9B]/65 text-[#003F9B] dark:text-[#FFFAF8] font-semibold'
+                      : 'bg-[#F8FAFD] dark:bg-[#141313]/75 border-[#E3E8F2] dark:border-[#8F9193]/25 text-slate-600 dark:text-[#D1D3D5]'
+                  }`}
+                >
+                  Hoy
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEntriesDayDate(yesterdayStr)}
+                  className={`px-2 py-1 text-[11px] font-medium rounded-md border cursor-pointer ${
+                    entriesDayDate === yesterdayStr
+                      ? 'bg-[#003F9B]/10 dark:bg-[#003F9B]/35 border-[#003F9B]/40 dark:border-[#003F9B]/65 text-[#003F9B] dark:text-[#FFFAF8] font-semibold'
+                      : 'bg-[#F8FAFD] dark:bg-[#141313]/75 border-[#E3E8F2] dark:border-[#8F9193]/25 text-slate-600 dark:text-[#D1D3D5]'
+                  }`}
+                >
+                  Ayer
+                </button>
+              </div>
+            )}
+
+            {entriesPeriodMode === 'month' && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <input
+                  type="month"
+                  value={entriesMonth}
+                  onChange={(e) => e.target.value && setEntriesMonth(e.target.value)}
+                  className="px-2.5 py-1 text-xs bg-[#F8FAFD] dark:bg-[#141313]/75 border border-[#E3E8F2] dark:border-[#8F9193]/25 rounded-md text-[#141313] dark:text-[#FFFAF8] focus:outline-none focus:border-[#003F9B] dark:focus:border-[#5E47DF]"
+                />
+                {entriesMonth !== todayStr.slice(0, 7) && (
+                  <button
+                    type="button"
+                    onClick={() => setEntriesMonth(todayStr.slice(0, 7))}
+                    className="px-2 py-1 text-[11px] font-semibold rounded-md bg-[#003F9B]/10 dark:bg-[#003F9B]/35 text-[#003F9B] dark:text-[#FFFAF8] dark:border dark:border-[#003F9B]/60 hover:bg-[#003F9B]/20 cursor-pointer"
+                  >
+                    Mes actual
+                  </button>
+                )}
+              </div>
+            )}
+
+            {entriesPeriodMode === 'range' && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] text-slate-400 dark:text-[#A9ABAE]">Desde:</span>
+                <input
+                  type="date"
+                  value={entriesRangeStart}
+                  onChange={(e) => setEntriesRangeStart(e.target.value)}
+                  className="px-2.5 py-1 text-xs bg-[#F8FAFD] dark:bg-[#141313]/75 border border-[#E3E8F2] dark:border-[#8F9193]/25 rounded-md text-[#141313] dark:text-[#FFFAF8] focus:outline-none focus:border-[#003F9B] dark:focus:border-[#5E47DF]"
+                />
+                <span className="text-[11px] text-slate-400 dark:text-[#A9ABAE]">Hasta:</span>
+                <input
+                  type="date"
+                  value={entriesRangeEnd}
+                  onChange={(e) => setEntriesRangeEnd(e.target.value)}
+                  className="px-2.5 py-1 text-xs bg-[#F8FAFD] dark:bg-[#141313]/75 border border-[#E3E8F2] dark:border-[#8F9193]/25 rounded-md text-[#141313] dark:text-[#FFFAF8] focus:outline-none focus:border-[#003F9B] dark:focus:border-[#5E47DF]"
+                />
+              </div>
+            )}
+
+            <span className="text-[11px] text-slate-500 dark:text-[#A9ABAE] capitalize">
+              {entriesPeriodLabel}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0 text-[11px]">
+            <span className="text-slate-500 dark:text-[#A9ABAE]">
+              <strong className="text-[#141313] dark:text-[#FFFAF8] font-mono tabular-nums">
+                {filteredEntries.length}
+              </strong>{' '}
+              de{' '}
+              <span className="font-mono tabular-nums">{entries.length}</span>{' '}
+              {entries.length === 1 ? 'registro' : 'registros'}
+            </span>
+            <span className="font-bold font-mono tabular-nums text-[#003F9B] dark:text-[#B8A9FF]">
+              {formatMinutesToHours(filteredEntriesTotalMinutes)}
+            </span>
           </div>
         </div>
       </div>
@@ -1074,31 +2238,49 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
       {/* Entries List grouped by date */}
       <div className="space-y-5">
         {sortedDates.length === 0 ? (
-          <div className="text-center py-12 bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/10 rounded-xl p-8 space-y-3">
-            <div className="w-11 h-11 rounded-xl bg-[#003F9B]/10 dark:bg-[#003F9B]/25 text-[#003F9B] dark:text-[#60A5FA] flex items-center justify-center mx-auto">
+          <div className="text-center py-12 bg-white dark:bg-[#1B1A20]/90 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl p-8 space-y-3">
+            <div className="w-11 h-11 rounded-xl bg-[#003F9B]/10 dark:bg-[#003F9B]/35 text-[#003F9B] dark:text-[#FFFAF8] dark:border dark:border-[#003F9B]/60 flex items-center justify-center mx-auto">
               <Clock className="w-5 h-5" />
             </div>
             <div>
               <p className="text-sm font-bold text-[#141313] dark:text-[#FFFAF8]">
-                No hay registros de tiempo que coincidan
+                No hay registros en este período
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
-                Inicia el temporizador escribiendo tu tarea, registra una entrada manual o ajusta los filtros activos.
+              <p className="text-xs text-slate-500 dark:text-[#A9ABAE] mt-1 max-w-md mx-auto">
+                {entries.length > 0 && entriesPeriodMode !== 'all'
+                  ? `Los registros anteriores siguen guardados (${entries.length} en total). Cambiá el filtro de período para ver semanas, días o meses anteriores.`
+                  : 'Iniciá el temporizador escribiendo tu tarea, registrá una entrada manual o ajustá los filtros activos.'}
               </p>
             </div>
-            {(searchQuery || filterProject !== 'all' || filterUser !== 'all') && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery('');
-                  setFilterProject('all');
-                  setFilterUser('all');
-                }}
-                className="px-3.5 py-1.5 text-xs font-semibold text-[#003F9B] dark:text-[#60A5FA] bg-[#003F9B]/8 dark:bg-[#003F9B]/25 hover:bg-[#003F9B]/15 rounded-lg transition-colors cursor-pointer"
-              >
-                Limpiar filtros
-              </button>
-            )}
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {entries.length > 0 && entriesPeriodMode !== 'all' && (
+                <button
+                  type="button"
+                  onClick={() => setEntriesPeriodMode('all')}
+                  className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[#003F9B] hover:bg-[#00327D] rounded-lg transition-colors cursor-pointer"
+                >
+                  Ver histórico completo
+                </button>
+              )}
+              {(searchQuery ||
+                filterProject !== 'all' ||
+                filterUser !== 'my_entries' ||
+                !isViewingCurrentWeek) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setFilterProject('all');
+                    setFilterUser('my_entries');
+                    setEntriesPeriodMode('week');
+                    setEntriesWeekDate(todayStr);
+                  }}
+                  className="px-3.5 py-1.5 text-xs font-semibold text-[#003F9B] dark:text-[#FFFAF8] bg-[#003F9B]/8 dark:bg-[#003F9B]/35 dark:border dark:border-[#003F9B]/60 hover:bg-[#003F9B]/15 rounded-lg transition-colors cursor-pointer"
+                >
+                  Volver a esta semana y limpiar filtros
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           sortedDates.map((dateStr) => {
@@ -1109,31 +2291,31 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
             return (
               <div
                 key={dateStr}
-                className="bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/10 rounded-xl shadow-xs overflow-hidden"
+                className="bg-white dark:bg-[#1B1A20]/90 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl shadow-xs overflow-hidden"
               >
                 {/* Date Header */}
-                <div className="px-4 py-3 bg-[#F8FAFD] dark:bg-[#222128] border-b border-[#E3E8F2] dark:border-white/10 flex items-center justify-between text-xs">
+                <div className="px-4 py-3 bg-[#F8FAFD] dark:bg-[#141313]/75 border-b border-[#E3E8F2] dark:border-[#8F9193]/20 flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-[#141313] dark:text-[#FFFAF8] capitalize">
                       {isToday ? 'Hoy · ' : ''}
                       {formatDateSpanish(dateStr)}
                     </span>
-                    <span className="text-slate-400">·</span>
-                    <span className="text-slate-500 dark:text-slate-400">
+                    <span className="text-slate-400 dark:text-[#8F9193]">·</span>
+                    <span className="text-slate-500 dark:text-[#A9ABAE]">
                       {dayEntries.length} {dayEntries.length === 1 ? 'registro' : 'registros'}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-2 font-mono tabular-nums">
-                    <span className="text-slate-500 dark:text-slate-400">Total jornada:</span>
-                    <span className="font-bold text-[#003F9B] dark:text-[#60A5FA]">
+                    <span className="text-slate-500 dark:text-[#A9ABAE]">Total jornada:</span>
+                    <span className="font-bold text-[#003F9B] dark:text-[#B8A9FF]">
                       {formatMinutesToHours(dayTotalMin)}
                     </span>
                   </div>
                 </div>
 
                 {/* Day entries list */}
-                <div className="divide-y divide-[#E3E8F2]/80 dark:divide-white/8">
+                <div className="divide-y divide-[#E3E8F2]/80 dark:divide-[#8F9193]/15">
                   {dayEntries.map((entry) => {
                     const matchedProj = projectMap.get(entry.projectName.toLowerCase());
                     const areaStyle = getAreaStyle(entry.userArea);
@@ -1142,7 +2324,7 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                     return (
                       <div
                         key={entry.id}
-                        className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F5F7FB] dark:hover:bg-[#222128]/70 transition-colors"
+                        className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F5F7FB] dark:hover:bg-[#5E47DF]/10 transition-colors"
                       >
                         {/* Project & Task Description */}
                         <div className="flex-1 min-w-0">
@@ -1154,38 +2336,38 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                               />
                               {entry.projectName}
                             </span>
-                            <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+                            <span className="text-slate-300 dark:text-[#8F9193]/45" aria-hidden="true">·</span>
                             <span className={`text-[11px] font-semibold ${areaStyle.labelClass}`}>
                               {entry.userArea}
                             </span>
-                            <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
-                            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                            <span className="text-slate-300 dark:text-[#8F9193]/45" aria-hidden="true">·</span>
+                            <span className="text-[11px] text-slate-500 dark:text-[#A9ABAE] font-medium">
                               {entry.userName}
                             </span>
                           </div>
 
-                          <p className="text-sm text-[#141313] dark:text-slate-200 font-medium leading-relaxed">
+                          <p className="text-sm text-[#141313] dark:text-[#FFFAF8]/95 font-medium leading-relaxed">
                             {entry.description}
                           </p>
                         </div>
 
                         {/* Time range & Duration */}
-                        <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-800">
+                        <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-[#8F9193]/20">
                           {entry.startTime && entry.endTime && (
-                            <span className="text-xs font-mono text-slate-500 dark:text-slate-400 hidden md:inline-block">
+                            <span className="text-xs font-mono text-slate-500 dark:text-[#A9ABAE] hidden md:inline-block">
                               {entry.startTime} - {entry.endTime}
                             </span>
                           )}
 
                           {/* Duration */}
                           <div className="text-right shrink-0">
-                            <span className="text-sm font-bold font-mono text-slate-900 dark:text-slate-100 block">
+                            <span className="text-sm font-bold font-mono text-slate-900 dark:text-[#FFFAF8] block">
                               {formatDurationHuman(entry.durationMinutes, {
                                 seconds: entry.durationSeconds,
                                 showSeconds: Boolean(entry.durationSeconds && entry.durationSeconds % 60 > 0),
                               })}
                             </span>
-                            <span className="text-[10px] font-mono text-slate-400 block">
+                            <span className="text-[10px] font-mono text-slate-400 dark:text-[#A9ABAE] block">
                               ({(entry.durationMinutes / 60).toFixed(2)}h)
                             </span>
                           </div>
@@ -1194,21 +2376,21 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                           <div className="flex items-center gap-1">
                             <button
                               onClick={() => handleContinueEntry(entry)}
-                              className="p-1.5 text-slate-400 hover:text-[#003F9B] dark:hover:text-[#60A5FA] rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                              className="p-1.5 text-slate-400 dark:text-[#A9ABAE] hover:text-[#003F9B] dark:hover:text-[#FFFAF8] rounded-md hover:bg-slate-100 dark:hover:bg-[#003F9B]/30 transition-colors cursor-pointer"
                               title="Continuar esta tarea en el temporizador"
                             >
                               <Play className="w-3.5 h-3.5 fill-current" />
                             </button>
                             <button
                               onClick={() => setEditingEntry(entry)}
-                              className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                              className="p-1.5 text-slate-400 dark:text-[#A9ABAE] hover:text-slate-600 dark:hover:text-[#FFFAF8] rounded-md hover:bg-slate-100 dark:hover:bg-[#5E47DF]/25 transition-colors cursor-pointer"
                               title="Editar entrada"
                             >
                               <Edit2 className="w-3.5 h-3.5" />
                             </button>
                             <button
                               onClick={() => onDeleteEntry(entry.id)}
-                              className="p-1.5 text-slate-400 hover:text-rose-600 rounded-md hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
+                              className="p-1.5 text-slate-400 dark:text-[#A9ABAE] hover:text-rose-600 dark:hover:text-[#FF3282] rounded-md hover:bg-rose-50 dark:hover:bg-[#FF3282]/20 transition-colors cursor-pointer"
                               title="Eliminar entrada"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1227,14 +2409,14 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
 
       {/* Quick Edit Modal */}
       {editingEntry && (
-        <div className="fixed inset-0 z-50 bg-[#141313]/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/12 rounded-xl p-6 max-w-md w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 bg-[#141313]/60 dark:bg-[#141313]/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-[#8F9193]/28 rounded-xl p-6 max-w-md w-full shadow-2xl dark:shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)] space-y-4">
             <h3 className="text-base font-bold text-[#141313] dark:text-[#FFFAF8]">
-              Editar Registro de Tiempo
+              Editar registro de tiempo
             </h3>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Colaborador / Perfil</label>
+              <label className="block text-xs font-semibold text-slate-500 dark:text-[#A9ABAE] mb-1">Colaborador / Perfil</label>
               <select
                 value={editingEntry.userId}
                 onChange={(e) => {
@@ -1248,7 +2430,7 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                     });
                   }
                 }}
-                className="w-full px-3 py-2 text-sm bg-[#F8FAFD] dark:bg-[#222128] border border-[#E3E8F2] dark:border-white/10 rounded-lg text-[#141313] dark:text-[#FFFAF8]"
+                className="w-full px-3 py-2 text-sm bg-[#F8FAFD] dark:bg-[#141313]/80 border border-[#E3E8F2] dark:border-[#8F9193]/25 rounded-lg text-[#141313] dark:text-[#FFFAF8] dark:focus:border-[#5E47DF] focus:outline-none"
               >
                 {effectiveUsers.map((u) => (
                   <option key={u.id} value={u.id}>
@@ -1259,19 +2441,19 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Descripción de la Tarea</label>
+              <label className="block text-xs font-semibold text-slate-500 dark:text-[#A9ABAE] mb-1">Descripción de la Tarea</label>
               <input
                 type="text"
                 value={editingEntry.description}
                 onChange={(e) =>
                   setEditingEntry({ ...editingEntry, description: e.target.value })
                 }
-                className="w-full px-3 py-2 text-sm bg-[#F8FAFD] dark:bg-[#222128] border border-[#E3E8F2] dark:border-white/10 rounded-lg text-[#141313] dark:text-[#FFFAF8]"
+                className="w-full px-3 py-2 text-sm bg-[#F8FAFD] dark:bg-[#141313]/80 border border-[#E3E8F2] dark:border-[#8F9193]/25 rounded-lg text-[#141313] dark:text-[#FFFAF8] dark:focus:border-[#5E47DF] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Proyecto o Área</label>
+              <label className="block text-xs font-semibold text-slate-500 dark:text-[#A9ABAE] mb-1">Proyecto o Área</label>
               <input
                 type="text"
                 list="projects-datalist-edit"
@@ -1282,7 +2464,7 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                     projectName: e.target.value,
                   })
                 }
-                className="w-full px-3 py-2 text-sm bg-[#F8FAFD] dark:bg-[#222128] border border-[#E3E8F2] dark:border-white/10 rounded-lg text-[#141313] dark:text-[#FFFAF8]"
+                className="w-full px-3 py-2 text-sm bg-[#F8FAFD] dark:bg-[#141313]/80 border border-[#E3E8F2] dark:border-[#8F9193]/25 rounded-lg text-[#141313] dark:text-[#FFFAF8] dark:focus:border-[#5E47DF] focus:outline-none"
               />
               <datalist id="projects-datalist-edit">
                 {allProjectNames.map((name) => (
@@ -1293,18 +2475,18 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Fecha</label>
+                <label className="block text-xs font-semibold text-slate-500 dark:text-[#A9ABAE] mb-1">Fecha</label>
                 <input
                   type="date"
                   value={editingEntry.date}
                   onChange={(e) =>
                     setEditingEntry({ ...editingEntry, date: e.target.value })
                   }
-                  className="w-full px-3 py-2 text-sm bg-[#F8FAFD] dark:bg-[#222128] border border-[#E3E8F2] dark:border-white/10 rounded-lg text-[#141313] dark:text-[#FFFAF8]"
+                  className="w-full px-3 py-2 text-sm bg-[#F8FAFD] dark:bg-[#141313]/80 border border-[#E3E8F2] dark:border-[#8F9193]/25 rounded-lg text-[#141313] dark:text-[#FFFAF8] dark:focus:border-[#5E47DF] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                <label className="block text-xs font-semibold text-slate-500 dark:text-[#A9ABAE] mb-1">
                   Duración ({formatDurationHuman(editingEntry.durationMinutes)})
                 </label>
                 <div className="relative">
@@ -1319,20 +2501,20 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                         durationMinutes: parseInt(e.target.value) || 0,
                       })
                     }
-                    className="w-full px-3 py-2 text-sm bg-[#F8FAFD] dark:bg-[#222128] border border-[#E3E8F2] dark:border-white/10 rounded-lg text-[#141313] dark:text-[#FFFAF8] font-mono pr-16"
+                    className="w-full px-3 py-2 text-sm bg-[#F8FAFD] dark:bg-[#141313]/80 border border-[#E3E8F2] dark:border-[#8F9193]/25 rounded-lg text-[#141313] dark:text-[#FFFAF8] dark:focus:border-[#5E47DF] focus:outline-none font-mono pr-16"
                   />
-                  <span className="absolute right-3 top-2 text-xs text-slate-400 pointer-events-none">
+                  <span className="absolute right-3 top-2 text-xs text-slate-400 dark:text-[#A9ABAE] pointer-events-none">
                     minutos
                   </span>
                 </div>
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-[#E3E8F2] dark:border-white/10">
+            <div className="flex justify-end gap-2 pt-3 border-t border-[#E3E8F2] dark:border-[#8F9193]/20">
               <button
                 type="button"
                 onClick={() => setEditingEntry(null)}
-                className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-[#F5F7FB] dark:hover:bg-white/5 rounded-lg cursor-pointer"
+                className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-[#D1D3D5] hover:bg-[#F5F7FB] dark:hover:bg-[#8F9193]/15 rounded-lg cursor-pointer"
               >
                 Cancelar
               </button>
@@ -1342,9 +2524,9 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                   onUpdateEntry(editingEntry);
                   setEditingEntry(null);
                 }}
-                className="px-4 py-2 text-xs font-semibold text-white bg-[#003F9B] hover:bg-[#00327D] rounded-lg cursor-pointer shadow-sm transition-colors"
+                className="px-4 py-2 text-xs font-semibold text-white bg-[#003F9B] hover:bg-[#00327D] dark:hover:bg-[#5E47DF] rounded-lg cursor-pointer shadow-sm transition-colors"
               >
-                Guardar Cambios
+                Guardar cambios
               </button>
             </div>
           </div>

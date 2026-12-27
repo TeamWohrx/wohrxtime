@@ -293,20 +293,23 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
   // Donut SVG parameters
   const donutRadius = 70;
-  const donutStrokeWidth = 26;
+  const donutStrokeWidth = 20;
   const donutCircumference = 2 * Math.PI * donutRadius;
   let accumulatedAngle = 0;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6 space-y-6">
-      {/* Header & Export Toolbar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      {/* Header & Export Toolbar — Wohrx V6 editorial header */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-[#8F9193]/25 dark:border-[#8F9193]/22">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#141313] dark:text-[#FFFAF8]">
-            Informes de Productividad y Horas
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Análisis de distribución horaria por áreas, proyectos y colaboradores
+          <div className="flex items-center gap-2.5">
+            <span className="wohrx-heading-mark" aria-hidden="true" />
+            <h1 className="text-2xl font-bold tracking-tight text-[#003F9B] dark:text-[#FFFAF8]">
+              Informes de productividad y horas
+            </h1>
+          </div>
+          <p className="text-sm text-[#5C5E60] dark:text-[#A9ABAE] mt-1 pl-4">
+            Análisis de la distribución horaria por áreas, proyectos y colaboradores.
           </p>
         </div>
 
@@ -314,10 +317,10 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => exportEntriesToCSV(sortedEntries, projects, undefined, subjectLabel)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/10 rounded-lg hover:bg-[#F8FAFD] dark:hover:bg-[#222128] transition-colors shadow-2xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#141313] dark:text-[#FFFAF8] bg-[#FFFAF8] dark:bg-[#1B1A20]/92 border border-[#8F9193]/25 dark:border-[#8F9193]/25 rounded-lg hover:bg-[#F5F7FB] dark:hover:bg-[#222128] hover:border-[#003F9B]/35 dark:hover:border-[#5E47DF]/55 transition-colors cursor-pointer"
             title="Descargar archivo CSV"
           >
-            <Download className="w-3.5 h-3.5 text-slate-500" />
+            <Download className="w-3.5 h-3.5 text-[#5C5E60] dark:text-[#A9ABAE]" />
             <span>Exportar CSV</span>
           </button>
 
@@ -332,16 +335,16 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                 subjectLabel
               )
             }
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/10 rounded-lg hover:bg-[#F8FAFD] dark:hover:bg-[#222128] transition-colors shadow-2xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#141313] dark:text-[#FFFAF8] bg-[#FFFAF8] dark:bg-[#1B1A20]/92 border border-[#8F9193]/25 dark:border-[#8F9193]/25 rounded-lg hover:bg-[#F5F7FB] dark:hover:bg-[#222128] hover:border-[#003F9B]/35 dark:hover:border-[#5E47DF]/55 transition-colors cursor-pointer"
             title="Descargar archivo Excel .xls"
           >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
+            <FileSpreadsheet className="w-3.5 h-3.5 text-[#003F9B] dark:text-[#A8C7FA]" />
             <span>Exportar Excel (.xls)</span>
           </button>
 
           <button
             onClick={() => setIsPrintModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#003F9B] hover:bg-[#00327D] rounded-lg shadow-sm transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-[#FFFAF8] bg-[#003F9B] hover:bg-[#00327D] dark:hover:bg-[#5E47DF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5E47DF]/45 rounded-lg shadow-sm transition-colors cursor-pointer"
             title="Generar reporte imprimible o guardar como PDF"
           >
             <FileText className="w-3.5 h-3.5" />
@@ -355,11 +358,11 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       </div>
 
       {/* Filter Controls Panel */}
-      <div className="bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/10 rounded-xl p-4 shadow-xs space-y-3">
+      <div className="bg-[#FFFAF8] dark:bg-[#1B1A20]/92 border border-[#8F9193]/25 dark:border-[#8F9193]/22 rounded-xl p-4 shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)] space-y-3">
         {/* Date presets row */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-2">
+            <span className="text-xs font-semibold text-[#5C5E60] dark:text-[#A9ABAE] mr-2">
               Período:
             </span>
             {(
@@ -384,8 +387,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                 }}
                 className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                   preset === key
-                    ? 'bg-[#003F9B]/10 dark:bg-[#003F9B]/30 text-[#003F9B] dark:text-blue-300 border border-[#003F9B]/30 font-semibold'
-                    : 'bg-[#F8FAFD] dark:bg-[#222128] text-slate-600 dark:text-slate-400 hover:text-[#141313] dark:hover:text-[#FFFAF8] border border-transparent'
+                    ? 'bg-[#003F9B]/12 dark:bg-[#003F9B]/35 text-[#003F9B] dark:text-[#FFFAF8] border border-[#003F9B]/30 dark:border-[#003F9B]/70 font-semibold'
+                    : 'bg-[#F5F7FB] dark:bg-[#141313]/75 text-[#5C5E60] dark:text-[#A9ABAE] hover:text-[#141313] dark:hover:text-[#FFFAF8] border border-transparent dark:hover:border-[#8F9193]/25'
                 }`}
               >
                 {label}
@@ -393,7 +396,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             ))}
           </div>
 
-          <div className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 bg-[#F8FAFD] dark:bg-[#222128] px-2.5 py-1 rounded-md border border-[#E3E8F2] dark:border-white/10">
+          <div className="text-xs font-mono tabular-nums text-[#5C5E60] dark:text-[#D1D3D5] bg-[#F5F7FB] dark:bg-[#141313]/80 px-2.5 py-1 rounded-md border border-[#8F9193]/20 dark:border-[#8F9193]/22">
             {preset === 'all'
               ? 'Historial Completo'
               : `Fechas: ${activeDateRange.start} al ${activeDateRange.end}`}
@@ -403,33 +406,33 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         {/* Custom date range inputs */}
         {preset === 'custom' && (
           <div className="flex flex-wrap items-center gap-3 pt-2 text-xs">
-            <span className="text-slate-500 font-medium">Desde:</span>
+            <span className="text-slate-500 dark:text-[#A9ABAE] font-medium">Desde:</span>
             <input
               type="date"
               value={customStart}
               onChange={(e) => setCustomStart(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg border border-[#E3E8F2] dark:border-white/10 bg-[#F8FAFD] dark:bg-[#222128] text-[#141313] dark:text-[#FFFAF8]"
+              className="px-2.5 py-1.5 rounded-lg border border-[#E3E8F2] dark:border-[#8F9193]/25 bg-[#F8FAFD] dark:bg-[#141313]/85 text-[#141313] dark:text-[#FFFAF8] focus:outline-none dark:focus:border-[#5E47DF]"
             />
-            <span className="text-slate-500 font-medium">Hasta:</span>
+            <span className="text-slate-500 dark:text-[#A9ABAE] font-medium">Hasta:</span>
             <input
               type="date"
               value={customEnd}
               onChange={(e) => setCustomEnd(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg border border-[#E3E8F2] dark:border-white/10 bg-[#F8FAFD] dark:bg-[#222128] text-[#141313] dark:text-[#FFFAF8]"
+              className="px-2.5 py-1.5 rounded-lg border border-[#E3E8F2] dark:border-[#8F9193]/25 bg-[#F8FAFD] dark:bg-[#141313]/85 text-[#141313] dark:text-[#FFFAF8] focus:outline-none dark:focus:border-[#5E47DF]"
             />
           </div>
         )}
 
         {/* Secondary filters dropdowns */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-[#E3E8F2] dark:border-white/10 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-[#E3E8F2] dark:border-[#8F9193]/20 text-xs">
           <div>
-            <label className="block text-slate-500 dark:text-slate-400 mb-1 font-medium">
+            <label className="block text-slate-500 dark:text-[#A9ABAE] mb-1 font-medium">
               Filtrar por Área
             </label>
             <select
               value={filterArea}
               onChange={(e) => setFilterArea(e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded-lg border border-[#E3E8F2] dark:border-white/10 bg-[#F8FAFD] dark:bg-[#222128] text-[#141313] dark:text-[#FFFAF8]"
+              className="w-full px-2.5 py-1.5 rounded-lg border border-[#E3E8F2] dark:border-[#8F9193]/25 bg-[#F8FAFD] dark:bg-[#141313]/85 text-[#141313] dark:text-[#FFFAF8] focus:outline-none dark:focus:border-[#5E47DF]"
             >
               <option value="all">Todas las áreas</option>
               {DEPARTMENT_AREAS.map((area) => (
@@ -441,13 +444,13 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           </div>
 
           <div>
-            <label className="block text-slate-500 dark:text-slate-400 mb-1 font-medium">
+            <label className="block text-slate-500 dark:text-[#A9ABAE] mb-1 font-medium">
               Colaborador ({allUsers.length})
             </label>
             <select
               value={filterUserId}
               onChange={(e) => setFilterUserId(e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded-lg border border-[#E3E8F2] dark:border-white/10 bg-[#F8FAFD] dark:bg-[#222128] text-[#141313] dark:text-[#FFFAF8]"
+              className="w-full px-2.5 py-1.5 rounded-lg border border-[#E3E8F2] dark:border-[#8F9193]/25 bg-[#F8FAFD] dark:bg-[#141313]/85 text-[#141313] dark:text-[#FFFAF8] focus:outline-none dark:focus:border-[#5E47DF]"
             >
               <option value="all">Todo el equipo</option>
               {allUsers.map((u) => (
@@ -459,13 +462,13 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           </div>
 
           <div>
-            <label className="block text-slate-500 dark:text-slate-400 mb-1 font-medium">
+            <label className="block text-slate-500 dark:text-[#A9ABAE] mb-1 font-medium">
               Proyecto
             </label>
             <select
               value={filterProjectId}
               onChange={(e) => setFilterProjectId(e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded-lg border border-[#E3E8F2] dark:border-white/10 bg-[#F8FAFD] dark:bg-[#222128] text-[#141313] dark:text-[#FFFAF8]"
+              className="w-full px-2.5 py-1.5 rounded-lg border border-[#E3E8F2] dark:border-[#8F9193]/25 bg-[#F8FAFD] dark:bg-[#141313]/85 text-[#141313] dark:text-[#FFFAF8] focus:outline-none dark:focus:border-[#5E47DF]"
             >
               <option value="all">Todos los proyectos</option>
               {projects.map((p) => (
@@ -480,7 +483,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
       {/* Individual Report Context Banner */}
       {selectedUser && (
-        <div className="bg-[#003F9B]/6 dark:bg-[#003F9B]/20 border border-[#003F9B]/25 dark:border-[#003F9B]/40 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="bg-[#003F9B]/6 dark:bg-[#003F9B]/24 border border-[#003F9B]/25 dark:border-[#003F9B]/55 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div
               className={`w-10 h-10 rounded-full border font-bold text-sm flex items-center justify-center shrink-0 ${
@@ -501,7 +504,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   ({selectedUser.area})
                 </span>
               </div>
-              <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+              <p className="text-xs text-slate-600 dark:text-[#D1D3D5] mt-0.5">
                 Acumulado:{' '}
                 <strong className="font-mono tabular-nums">{formatSecondsToHuman(totalSeconds)}</strong> · Meta
                 diaria (≥ 2h):{' '}
@@ -516,14 +519,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => setFilterUserId('all')}
-              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/10 rounded-lg hover:bg-[#F8FAFD] dark:hover:bg-[#222128] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-[#D1D3D5] bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-[#8F9193]/28 rounded-lg hover:bg-[#F8FAFD] dark:hover:bg-[#222128] transition-colors cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
               Ver equipo
             </button>
             <button
               onClick={() => setIsPrintModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#003F9B] hover:bg-[#00327D] rounded-lg shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#003F9B] hover:bg-[#00327D] dark:hover:bg-[#5E47DF] rounded-lg shadow-xs transition-colors cursor-pointer"
             >
               <FileText className="w-3.5 h-3.5" />
               Descargar PDF de {selectedUser.name.split(' ')[0]}
@@ -534,79 +537,79 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
       {/* KPI Cards Grid (Zero billing, pure time & productivity) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/10 rounded-xl shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider">Horas Totales</span>
-            <div className="w-8 h-8 rounded-lg bg-[#003F9B]/10 dark:bg-[#003F9B]/25 flex items-center justify-center shrink-0">
-              <Clock className="w-4 h-4 text-[#003F9B] dark:text-[#60A5FA]" />
+        <div className="p-5 bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)]">
+          <div className="flex items-center justify-between text-slate-500 dark:text-[#A9ABAE] mb-2">
+            <span className="text-xs font-semibold">Horas totales</span>
+            <div className="w-8 h-8 rounded-lg bg-[#003F9B]/10 dark:bg-[#003F9B]/30 flex items-center justify-center shrink-0">
+              <Clock className="w-4 h-4 text-[#003F9B] dark:text-[#A8C7FA]" />
             </div>
           </div>
-          <p className="text-3xl font-bold font-mono tabular-nums text-[#141313] dark:text-[#FFFAF8]">
+          <p className="text-3xl font-bold font-mono tabular-nums tracking-tight text-[#141313] dark:text-[#FFFAF8]">
             {formatSecondsToHuman(totalSeconds)}
           </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-mono tabular-nums">
-            {totalHours}h decimales en {filteredEntries.length} bloques de trabajo
+          <p className="text-xs text-slate-500 dark:text-[#A9ABAE] mt-1 font-mono tabular-nums">
+            {totalHours} h decimales · {filteredEntries.length} bloques de trabajo
           </p>
         </div>
 
-        <div className="p-5 bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/10 rounded-xl shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider">Promedio Diario</span>
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 dark:bg-emerald-500/20 flex items-center justify-center shrink-0">
-              <Activity className="w-4 h-4 text-emerald-500" />
+        <div className="p-5 bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)]">
+          <div className="flex items-center justify-between text-slate-500 dark:text-[#A9ABAE] mb-2">
+            <span className="text-xs font-semibold">Promedio diario</span>
+            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 dark:bg-[#5E47DF]/26 flex items-center justify-center shrink-0">
+              <Activity className="w-4 h-4 text-emerald-500 dark:text-[#B8A9FF]" />
             </div>
           </div>
-          <p className="text-3xl font-bold font-mono tabular-nums text-[#003F9B] dark:text-blue-400">
-            {averageHoursPerDay}h
+          <p className="text-3xl font-bold font-mono tabular-nums tracking-tight text-[#003F9B] dark:text-[#A8C7FA]">
+            {averageHoursPerDay} h
           </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Calculado en {uniqueDatesCount} días con registros
+          <p className="text-xs text-slate-500 dark:text-[#A9ABAE] mt-1">
+            Calculado sobre {uniqueDatesCount} días con registros
           </p>
         </div>
 
         {selectedUser ? (
-          <div className="p-5 bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/10 rounded-xl shadow-xs">
-            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Meta Diaria (≥ 2h)</span>
-              <div className="w-8 h-8 rounded-lg bg-emerald-500/10 dark:bg-emerald-500/20 flex items-center justify-center shrink-0">
-                <Target className="w-4 h-4 text-emerald-600" />
+          <div className="p-5 bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)]">
+            <div className="flex items-center justify-between text-slate-500 dark:text-[#A9ABAE] mb-2">
+              <span className="text-xs font-semibold">Meta diaria (≥ 2 h)</span>
+              <div className="w-8 h-8 rounded-lg bg-emerald-500/10 dark:bg-[#5E47DF]/26 flex items-center justify-center shrink-0">
+                <Target className="w-4 h-4 text-emerald-600 dark:text-[#B8A9FF]" />
               </div>
             </div>
-            <p className="text-3xl font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+            <p className="text-3xl font-bold font-mono tabular-nums tracking-tight text-emerald-600 dark:text-[#B8A9FF]">
               {daysMeetingDailyGoal} / {uniqueDatesCount}
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Días de {selectedUser.name.split(' ')[0]} cumpliendo 2h
+            <p className="text-xs text-slate-500 dark:text-[#A9ABAE] mt-1">
+              Días de {selectedUser.name.split(' ')[0]} con meta de 2 h cumplida
             </p>
           </div>
         ) : (
-          <div className="p-5 bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/10 rounded-xl shadow-xs">
-            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Colaboradores Activos</span>
-              <div className="w-8 h-8 rounded-lg bg-[#FF3282]/10 dark:bg-[#FF3282]/20 flex items-center justify-center shrink-0">
+          <div className="p-5 bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)]">
+            <div className="flex items-center justify-between text-slate-500 dark:text-[#A9ABAE] mb-2">
+              <span className="text-xs font-semibold">Colaboradores activos</span>
+              <div className="w-8 h-8 rounded-lg bg-[#FF3282]/10 dark:bg-[#FF3282]/22 flex items-center justify-center shrink-0">
                 <Users className="w-4 h-4 text-[#FF3282]" />
               </div>
             </div>
-            <p className="text-3xl font-bold font-mono tabular-nums text-[#141313] dark:text-[#FFFAF8]">
+            <p className="text-3xl font-bold font-mono tabular-nums tracking-tight text-[#141313] dark:text-[#FFFAF8]">
               {activeMembersCount} / {allUsers.length}
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            <p className="text-xs text-slate-500 dark:text-[#A9ABAE] mt-1">
               Integrantes de todos los departamentos
             </p>
           </div>
         )}
 
-        <div className="p-5 bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/10 rounded-xl shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider">Proyectos con Avance</span>
-            <div className="w-8 h-8 rounded-lg bg-[#5E47DF]/10 dark:bg-[#5E47DF]/25 flex items-center justify-center shrink-0">
-              <Briefcase className="w-4 h-4 text-[#5E47DF] dark:text-[#A78BFA]" />
+        <div className="p-5 bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)]">
+          <div className="flex items-center justify-between text-slate-500 dark:text-[#A9ABAE] mb-2">
+            <span className="text-xs font-semibold">Proyectos con avance</span>
+            <div className="w-8 h-8 rounded-lg bg-[#5E47DF]/10 dark:bg-[#5E47DF]/26 flex items-center justify-center shrink-0">
+              <Briefcase className="w-4 h-4 text-[#5E47DF] dark:text-[#B8A9FF]" />
             </div>
           </div>
-          <p className="text-3xl font-bold font-mono tabular-nums text-[#141313] dark:text-[#FFFAF8]">
+          <p className="text-3xl font-bold font-mono tabular-nums tracking-tight text-[#141313] dark:text-[#FFFAF8]">
             {projectStats.length}
           </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 dark:text-[#A9ABAE] mt-1">
             De {projects.length} iniciativas activas
           </p>
         </div>
@@ -624,21 +627,21 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             return (
               <div
                 key={item.area}
-                className="relative overflow-hidden p-4 bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/10 rounded-xl shadow-xs"
+                className="relative overflow-hidden p-4 bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)]"
               >
                 <div className={`absolute top-0 left-0 right-0 h-1 ${areaStyle.barClass}`} />
                 <div className="flex items-center justify-between mb-1 pt-0.5">
                   <span className={`text-xs font-bold uppercase tracking-wide ${areaStyle.labelClass}`}>
                     {item.area}
                   </span>
-                  <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                  <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-[#A9ABAE]">
                     {item.percentage}%
                   </span>
                 </div>
                 <p className="text-2xl font-bold font-mono tabular-nums text-[#141313] dark:text-[#FFFAF8]">
                   {formatSecondsToHuman(item.seconds)}
                 </p>
-                <p className="text-[11px] text-slate-400 mt-0.5 font-mono tabular-nums">
+                <p className="text-[11px] text-slate-400 dark:text-[#A9ABAE] mt-0.5 font-mono tabular-nums">
                   {item.hours}h · {item.count} tareas registradas
                 </p>
               </div>
@@ -650,41 +653,66 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       {/* Visual Charts: Bar Chart & Donut Chart */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Daily Distribution Bar Chart (2 columns) */}
-        <div className="lg:col-span-2 bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/10 rounded-xl p-5 shadow-xs">
-          <div className="flex items-center justify-between mb-4">
-            <div>
+        <div className="lg:col-span-2 min-w-0 overflow-hidden bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl p-5 shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)] flex flex-col">
+          <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
+            <div className="min-w-0">
               <h3 className="font-bold text-sm text-[#141313] dark:text-[#FFFAF8] flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-[#003F9B]" />
-                {selectedUser
-                  ? `Evolución Diaria — ${selectedUser.name}`
-                  : 'Evolución de Horas Trabajadas por Día'}
+                <BarChart3 className="w-4 h-4 text-[#003F9B] dark:text-[#A8C7FA] shrink-0" />
+                <span className="truncate">
+                  {selectedUser
+                    ? `Evolución diaria — ${selectedUser.name}`
+                    : 'Evolución de horas trabajadas por día'}
+                </span>
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-[#A9ABAE] mt-0.5">
                 {selectedUser
-                  ? 'Comparativa diaria frente a la meta de 2h por jornada'
+                  ? 'Comparativa diaria frente a la meta de 2 h por jornada'
                   : 'Carga horaria total registrada en el período'}
               </p>
             </div>
-            {selectedUser && (
-              <span className="text-[11px] font-medium px-2 py-1 rounded bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-900/50">
-                Meta diaria: 2h
-              </span>
-            )}
+
+            <div className="flex items-center gap-2 shrink-0">
+              {hoveredBarIndex !== null && dailyStats[hoveredBarIndex] ? (
+                <div className="text-right text-[11px] leading-tight px-2.5 py-1 rounded-lg bg-[#141313] text-[#FFFAF8] border border-[#FF3282]/45 shadow-sm tabular-nums">
+                  <span className="font-semibold mr-2">
+                    {formatDateSpanish(dailyStats[hoveredBarIndex].dateStr)}
+                  </span>
+                  <span className="font-mono font-bold text-[#FF3282]">
+                    {formatSecondsToHuman(dailyStats[hoveredBarIndex].seconds)} ({dailyStats[hoveredBarIndex].hours} h)
+                  </span>
+                  <span className="text-[#D1D3D5] ml-2 hidden sm:inline">
+                    {dailyStats[hoveredBarIndex].count}{' '}
+                    {dailyStats[hoveredBarIndex].count === 1 ? 'tarea' : 'tareas'}
+                    {selectedUser
+                      ? dailyStats[hoveredBarIndex].seconds >= 2 * 3600
+                        ? ' · Meta cumplida'
+                        : ' · Bajo meta'
+                      : ''}
+                  </span>
+                </div>
+              ) : (
+                selectedUser && (
+                  <span className="text-[11px] font-medium px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-[#5E47DF]/24 text-emerald-700 dark:text-[#B8A9FF] border border-emerald-200/70 dark:border-[#5E47DF]/50 tabular-nums whitespace-nowrap">
+                    Meta diaria: 2 h
+                  </span>
+                )
+              )}
+            </div>
           </div>
 
           {dailyStats.length === 0 ? (
             <div className="h-56 flex flex-col items-center justify-center text-center px-4">
-              <div className="w-10 h-10 rounded-full bg-[#F8FAFD] dark:bg-[#222128] flex items-center justify-center mb-2">
-                <BarChart3 className="w-5 h-5 text-slate-400" />
+              <div className="w-10 h-10 rounded-full bg-[#F8FAFD] dark:bg-[#141313]/80 flex items-center justify-center mb-2">
+                <BarChart3 className="w-5 h-5 text-slate-400 dark:text-[#A9ABAE]" />
               </div>
-              <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                No hay registros diarios para graficar en este rango
+              <p className="text-xs font-medium text-slate-600 dark:text-[#D1D3D5]">
+                No hay registros diarios para graficar en este rango.
               </p>
               {(filterArea !== 'all' || filterUserId !== 'all' || filterProjectId !== 'all' || preset !== 'all') && (
                 <button
                   type="button"
                   onClick={resetAllFilters}
-                  className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#003F9B] dark:text-blue-400 hover:text-[#FF3282] cursor-pointer"
+                  className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#003F9B] dark:text-[#A8C7FA] hover:text-[#FF3282] cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3" />
                   Ver historial completo
@@ -692,155 +720,218 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               )}
             </div>
           ) : (
-            <div className="h-64 flex flex-col justify-end pt-4 relative">
-              {/* Subtle horizontal dashed gridlines */}
-              <div className="absolute inset-x-2 top-8 bottom-8 flex flex-col justify-between pointer-events-none">
-                <div className="border-b border-dashed border-[#E3E8F2] dark:border-white/10 w-full" />
-                <div className="border-b border-dashed border-[#E3E8F2] dark:border-white/10 w-full" />
-                <div className="border-b border-dashed border-[#E3E8F2] dark:border-white/10 w-full" />
-              </div>
+            <div className="flex flex-col flex-1 min-w-0">
+              <div className="flex items-stretch gap-2 min-w-0">
+                {/* Fixed Y-axis scale (does not scroll horizontally) */}
+                <div className="flex flex-col justify-between h-52 pb-0 pt-0.5 pr-1 text-right text-[11px] font-mono tabular-nums text-[#8F9193] shrink-0 select-none w-10">
+                  <span>{Math.ceil(maxDayHours)} h</span>
+                  <span>{(Math.ceil(maxDayHours) / 2).toFixed(Math.ceil(maxDayHours) % 2 === 0 ? 0 : 1)} h</span>
+                  <span>0 h</span>
+                </div>
 
-              <div className="relative flex-1 flex items-end gap-2 sm:gap-3 px-2 border-b border-[#E3E8F2] dark:border-white/10 z-10">
-                {/* 2h Daily Goal Reference Line for Individual Reports */}
-                {selectedUser && (
-                  <div
-                    className="absolute left-0 right-0 border-t border-dashed border-emerald-500/60 pointer-events-none z-0"
-                    style={{ bottom: `calc(${(2 / maxDayHours) * 176}px + 24px)` }}
-                  />
-                )}
-
-                {dailyStats.map((stat, idx) => {
-                  const dayHeight = Math.min(100, Math.max(4, (stat.hours / maxDayHours) * 100));
-                  const meetsGoal = stat.seconds >= 2 * 3600;
-
-                  return (
-                    <div
-                      key={stat.dateStr}
-                      className="flex-1 flex flex-col items-center group relative cursor-pointer z-10"
-                      onMouseEnter={() => setHoveredBarIndex(idx)}
-                      onMouseLeave={() => setHoveredBarIndex(null)}
-                    >
-                      {/* Tooltip on hover */}
-                      {hoveredBarIndex === idx && (
-                        <div className="absolute -top-16 z-20 bg-[#141313] text-white text-[11px] py-1.5 px-2.5 rounded-lg shadow-lg whitespace-nowrap pointer-events-none border border-[#FF3282]/30">
-                          <p className="font-semibold">{formatDateSpanish(stat.dateStr)}</p>
-                          <p className="text-[#FF3282] font-mono tabular-nums font-bold">
-                            {formatSecondsToHuman(stat.seconds)} ({stat.hours}h)
-                          </p>
-                          <p className="text-slate-300 text-[10px]">
-                            {stat.count} {stat.count === 1 ? 'tarea' : 'tareas'}
-                            {selectedUser ? (meetsGoal ? ' · ✓ Meta 2h' : ' · Bajo meta 2h') : ''}
-                          </p>
-                        </div>
-                      )}
-
-                      {/* Bar */}
-                      <div className="w-full max-w-[36px] flex flex-col items-center justify-end h-44">
-                        <div
-                          className={`w-full rounded-t-sm transition-all duration-200 group-hover:from-[#FF3282] group-hover:to-[#FF3282] ${
-                            selectedUser && meetsGoal
-                              ? 'bg-emerald-600 group-hover:bg-[#FF3282]'
-                              : 'bg-gradient-to-t from-[#003F9B] to-[#5E47DF]'
-                          }`}
-                          style={{ height: `${dayHeight}%` }}
-                        />
+                {/* Horizontally scrollable chart area strictly contained within card */}
+                <div className="flex-1 min-w-0 overflow-x-auto pb-2 [scrollbar-width:thin] [scrollbar-color:rgba(143,145,147,0.45)_transparent]">
+                  <div className="flex flex-col min-w-full w-max">
+                    {/* Bar plot area */}
+                    <div className="relative h-52 flex items-end gap-2 sm:gap-2.5 px-2 border-b border-[#E3E8F2] dark:border-[#8F9193]/25">
+                      {/* Horizontal dashed gridlines spanning full scrollable width */}
+                      <div className="absolute inset-x-0 inset-y-0 flex flex-col justify-between pointer-events-none z-0">
+                        <div className="border-t border-dashed border-[#E3E8F2] dark:border-[#8F9193]/20 w-full" />
+                        <div className="border-t border-dashed border-[#E3E8F2] dark:border-[#8F9193]/20 w-full" />
+                        <div className="w-full" />
                       </div>
 
-                      {/* X-axis label */}
-                      <span className="text-[10px] font-mono tabular-nums text-slate-500 mt-2 truncate w-full text-center">
-                        {formatDateSpanish(stat.dateStr).slice(0, 3)} {stat.dateStr.slice(8, 10)}
-                      </span>
+                      {/* 2h Daily Goal Reference Line for Individual Reports */}
+                      {selectedUser && (
+                        <div
+                          className="absolute inset-x-0 border-t border-dashed border-emerald-500/70 dark:border-[#FF3282]/75 pointer-events-none z-10"
+                          style={{
+                            bottom: `${Math.min(100, (2 / Math.ceil(maxDayHours)) * 100)}%`,
+                          }}
+                        />
+                      )}
+
+                      {dailyStats.map((stat, idx) => {
+                        const axisMax = Math.ceil(maxDayHours);
+                        const dayHeight = Math.min(100, Math.max(4, (stat.hours / axisMax) * 100));
+                        const meetsGoal = stat.seconds >= 2 * 3600;
+                        const isHovered = hoveredBarIndex === idx;
+
+                        return (
+                          <div
+                            key={stat.dateStr}
+                            className="flex-1 min-w-[44px] sm:min-w-[52px] h-full flex flex-col items-center justify-end group relative cursor-pointer z-20"
+                            onMouseEnter={() => setHoveredBarIndex(idx)}
+                            onMouseLeave={() => setHoveredBarIndex(null)}
+                            onFocus={() => setHoveredBarIndex(idx)}
+                            onBlur={() => setHoveredBarIndex(null)}
+                            tabIndex={0}
+                            aria-label={`${formatDateSpanish(stat.dateStr)}: ${formatSecondsToHuman(stat.seconds)}`}
+                          >
+                            {/* Subtle value readout right above bar */}
+                            <span
+                              className={`text-[10px] font-mono tabular-nums mb-1 leading-none transition-colors whitespace-nowrap ${
+                                isHovered
+                                  ? 'text-[#FF3282] font-bold'
+                                  : 'text-[#8F9193] opacity-0 group-hover:opacity-100 sm:opacity-80'
+                              }`}
+                            >
+                              {stat.hours} h
+                            </span>
+
+                            {/* Bar container anchored to bottom */}
+                            <div className="w-full max-w-[38px] flex-1 flex items-end justify-center min-h-0">
+                              <div
+                                className={`w-full rounded-t-sm transition-all duration-150 ${
+                                  isHovered
+                                    ? 'bg-[#FF3282] shadow-sm shadow-[#FF3282]/30'
+                                    : selectedUser && meetsGoal
+                                    ? 'bg-emerald-600 dark:bg-[#5E47DF]'
+                                    : 'bg-gradient-to-t from-[#003F9B] to-[#5E47DF]'
+                                }`}
+                                style={{ height: `${dayHeight}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
-                  );
-                })}
+
+                    {/* X-axis labels row kept aligned with bars */}
+                    <div className="flex items-start gap-2 sm:gap-2.5 px-2 pt-2">
+                      {dailyStats.map((stat, idx) => (
+                        <span
+                          key={`lbl-${stat.dateStr}`}
+                          className={`flex-1 min-w-[44px] sm:min-w-[52px] text-[11px] font-mono tabular-nums text-center whitespace-nowrap transition-colors ${
+                            hoveredBarIndex === idx
+                              ? 'text-[#003F9B] dark:text-[#FFFAF8] font-bold'
+                              : 'text-slate-500 dark:text-[#A9ABAE]'
+                          }`}
+                        >
+                          {formatDateSpanish(stat.dateStr).slice(0, 3)} {stat.dateStr.slice(8, 10)}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
               </div>
+
+              {dailyStats.length > 10 && (
+                <p className="text-[11px] text-[#8F9193] text-right mt-2">
+                  Deslizá horizontalmente para recorrer los {dailyStats.length} días registrados.
+                </p>
+              )}
             </div>
           )}
         </div>
 
         {/* Donut Chart: Hours by Project (1 column) */}
-        <div className="bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/10 rounded-xl p-5 shadow-xs flex flex-col justify-between">
+        <div className="min-w-0 bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl p-5 shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)] flex flex-col justify-between">
           <div>
             <h3 className="font-bold text-sm text-[#141313] dark:text-[#FFFAF8] flex items-center gap-2 mb-1">
-              <PieChart className="w-4 h-4 text-[#5E47DF] dark:text-[#A78BFA]" />
-              Distribución por Proyecto
+              <PieChart className="w-4 h-4 text-[#5E47DF] dark:text-[#B8A9FF] shrink-0" />
+              <span>Distribución por proyecto</span>
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
+            <p className="text-xs text-slate-500 dark:text-[#A9ABAE] mb-4">
               Porcentaje de dedicación horaria en el período
             </p>
 
             {projectStats.length === 0 ? (
-              <div className="h-44 flex flex-col items-center justify-center text-slate-400 text-xs">
-                Sin datos de proyecto
+              <div className="h-44 flex flex-col items-center justify-center text-slate-400 dark:text-[#A9ABAE] text-xs">
+                Sin datos de proyecto.
               </div>
             ) : (
-              <div className="relative flex justify-center items-center py-2">
-                <svg width="180" height="180" viewBox="0 0 180 180" className="transform -rotate-90">
-                  {/* Background track circle */}
-                  <circle
-                    cx="90"
-                    cy="90"
-                    r={donutRadius}
-                    fill="transparent"
-                    stroke="currentColor"
-                    strokeWidth={donutStrokeWidth}
-                    className="text-[#E3E8F2]/60 dark:text-white/10"
-                  />
-                  {/* Slices */}
-                  {projectStats.map((item) => {
-                    const ratio = item.seconds / (totalSeconds || 1);
-                    const strokeDasharray = `${ratio * donutCircumference} ${donutCircumference}`;
-                    const strokeDashoffset = -accumulatedAngle;
-                    accumulatedAngle += ratio * donutCircumference;
+              <div className="space-y-4">
+                {/* Donut visual with uncluttered center */}
+                <div className="relative mx-auto w-[176px] h-[176px] flex justify-center items-center">
+                  <svg width="176" height="176" viewBox="0 0 180 180" className="transform -rotate-90">
+                    {/* Background track circle */}
+                    <circle
+                      cx="90"
+                      cy="90"
+                      r={donutRadius}
+                      fill="transparent"
+                      stroke="currentColor"
+                      strokeWidth={donutStrokeWidth}
+                      className="text-[#E3E8F2]/60 dark:text-[#8F9193]/20"
+                    />
+                    {/* Slices */}
+                    {projectStats.map((item) => {
+                      const ratio = item.seconds / (totalSeconds || 1);
+                      const strokeDasharray = `${ratio * donutCircumference} ${donutCircumference}`;
+                      const strokeDashoffset = -accumulatedAngle;
+                      accumulatedAngle += ratio * donutCircumference;
 
-                    return (
-                      <circle
-                        key={item.project.id}
-                        cx="90"
-                        cy="90"
-                        r={donutRadius}
-                        fill="transparent"
-                        stroke={item.project.color}
-                        strokeWidth={donutStrokeWidth}
-                        strokeDasharray={strokeDasharray}
-                        strokeDashoffset={strokeDashoffset}
-                        className="transition-all duration-300"
-                      />
-                    );
-                  })}
-                </svg>
+                      return (
+                        <circle
+                          key={item.project.id}
+                          cx="90"
+                          cy="90"
+                          r={donutRadius}
+                          fill="transparent"
+                          stroke={item.project.color}
+                          strokeWidth={donutStrokeWidth}
+                          strokeDasharray={strokeDasharray}
+                          strokeDashoffset={strokeDashoffset}
+                          className="transition-all duration-300"
+                        >
+                          <title>
+                            {`${item.project.name}: ${formatSecondsToHuman(item.seconds)} (${item.percentage}%)`}
+                          </title>
+                        </circle>
+                      );
+                    })}
+                  </svg>
 
-                {/* Donut center label */}
-                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="text-xl font-bold font-mono tabular-nums text-[#141313] dark:text-[#FFFAF8] text-center px-1">
-                    {formatSecondsToHuman(totalSeconds)}
+                  {/* Compact center label (always fits cleanly inside ring) */}
+                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none px-4 text-center">
+                    <span className="text-2xl font-bold font-mono tabular-nums text-[#141313] dark:text-[#FFFAF8] leading-none">
+                      {projectStats.length}
+                    </span>
+                    <span className="text-[11px] text-[#5C5E60] dark:text-[#A9ABAE] mt-1 font-medium leading-tight">
+                      {projectStats.length === 1 ? 'proyecto' : 'proyectos'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Dedicated total loaded hours readout below donut (zero overlap) */}
+                <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-lg bg-[#F5F7FB] dark:bg-[#141313]/75 border border-[#E3E8F2] dark:border-[#8F9193]/22">
+                  <span className="text-xs font-medium text-[#5C5E60] dark:text-[#A9ABAE] shrink-0">
+                    Horas cargadas
                   </span>
-                  <span className="text-[10px] text-slate-400 font-medium font-mono tabular-nums">
-                    Total ({totalHours}h)
-                  </span>
+                  <div className="text-right min-w-0">
+                    <span className="block text-sm font-bold font-mono tabular-nums text-[#003F9B] dark:text-[#A8C7FA] leading-tight">
+                      {formatSecondsToHuman(totalSeconds)}
+                    </span>
+                    <span className="block text-[11px] font-mono tabular-nums text-[#5C5E60] dark:text-[#A9ABAE] leading-tight mt-0.5">
+                      {totalHours} h decimales
+                    </span>
+                  </div>
                 </div>
               </div>
             )}
           </div>
 
           {/* Project legend items */}
-          <div className="space-y-2 pt-4 border-t border-[#E3E8F2] dark:border-white/10 text-xs">
+          <div className="space-y-2 pt-4 mt-4 border-t border-[#E3E8F2] dark:border-[#8F9193]/20 text-xs">
             {projectStats.slice(0, 5).map((item) => (
-              <div key={item.project.id} className="flex items-center justify-between">
-                <div className="flex items-center gap-2 truncate pr-2">
+              <div key={item.project.id} className="flex items-center justify-between gap-2 min-w-0">
+                <div className="flex items-center gap-2 min-w-0">
                   <span
                     className="w-2.5 h-2.5 rounded-full shrink-0"
                     style={{ backgroundColor: item.project.color }}
                   />
-                  <span className="text-slate-700 dark:text-slate-300 truncate">
+                  <span className="text-slate-700 dark:text-[#D1D3D5] truncate">
                     {item.project.name}
                   </span>
                 </div>
-                <div className="flex items-center gap-2 font-mono tabular-nums shrink-0">
+                <div className="flex items-center gap-1.5 font-mono tabular-nums shrink-0">
                   <span className="font-semibold text-[#141313] dark:text-[#FFFAF8]">
                     {formatSecondsToHuman(item.seconds)}
                   </span>
-                  <span className="text-slate-400 text-[11px]">({item.percentage}%)</span>
+                  <span className="text-slate-500 dark:text-[#A9ABAE] text-[11px]">
+                    ({item.percentage}%)
+                  </span>
                 </div>
               </div>
             ))}
@@ -849,13 +940,13 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       </div>
 
       {/* Itemized Audit Log Table */}
-      <div className="bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/10 rounded-xl shadow-xs overflow-hidden">
-        <div className="p-4 bg-[#F8FAFD] dark:bg-[#222128] border-b border-[#E3E8F2] dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)] overflow-hidden">
+        <div className="p-4 bg-[#F8FAFD] dark:bg-[#141313]/75 border-b border-[#E3E8F2] dark:border-[#8F9193]/22 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 className="font-bold text-sm text-[#141313] dark:text-[#FFFAF8]">
               Registro Detallado de Horas ({sortedEntries.length} entradas)
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-slate-500 dark:text-[#A9ABAE]">
               {selectedUser
                 ? `Bloques de tiempo registrados por ${selectedUser.name}`
                 : 'Desglose de cada bloque de tiempo registrado para el filtro seleccionado'}
@@ -863,13 +954,13 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           </div>
 
           <div className="relative max-w-xs w-full">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-slate-400 dark:text-[#A9ABAE] absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Buscar tarea, colaborador o proyecto..."
               value={tableSearch}
               onChange={(e) => setTableSearch(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-white/10 rounded-lg text-[#141313] dark:text-[#FFFAF8] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#003F9B]/20"
+              className="w-full pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-[#8F9193]/28 rounded-lg text-[#141313] dark:text-[#FFFAF8] placeholder:text-slate-400 dark:placeholder:text-[#8F9193] focus:outline-none focus:ring-2 focus:ring-[#003F9B]/20 dark:focus:ring-[#5E47DF]/35 dark:focus:border-[#5E47DF]"
             />
           </div>
         </div>
@@ -877,27 +968,27 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse min-w-[700px]">
             <thead>
-              <tr className="bg-[#F8FAFD]/70 dark:bg-[#222128]/60 text-slate-500 dark:text-slate-400 border-b border-[#E3E8F2] dark:border-white/10">
+              <tr className="bg-[#F8FAFD]/70 dark:bg-[#141313]/65 text-slate-500 dark:text-[#A9ABAE] border-b border-[#E3E8F2] dark:border-[#8F9193]/22">
                 <th className="py-2.5 px-4 font-semibold">Fecha</th>
                 <th className="py-2.5 px-4 font-semibold">Colaborador</th>
                 <th className="py-2.5 px-4 font-semibold">Área</th>
                 <th className="py-2.5 px-4 font-semibold">Proyecto</th>
-                <th className="py-2.5 px-4 font-semibold">Descripción de la Tarea</th>
+                <th className="py-2.5 px-4 font-semibold">Descripción de la tarea</th>
                 <th className="py-2.5 px-4 font-semibold text-center">Horario</th>
-                <th className="py-2.5 px-4 font-semibold text-right">Tiempo Dedicado</th>
+                <th className="py-2.5 px-4 font-semibold text-right">Tiempo dedicado</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E3E8F2]/70 dark:divide-white/5">
+            <tbody className="divide-y divide-[#E3E8F2]/70 dark:divide-[#8F9193]/15">
               {sortedEntries.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-slate-500 dark:text-slate-400">
+                  <td colSpan={7} className="py-10 text-center text-slate-500 dark:text-[#A9ABAE]">
                     <p className="font-medium mb-2">
                       No se encontraron registros de tiempo con los filtros aplicados.
                     </p>
                     <button
                       type="button"
                       onClick={resetAllFilters}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#003F9B] dark:text-blue-400 hover:text-[#FF3282] cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#003F9B] dark:text-[#A8C7FA] hover:text-[#FF3282] cursor-pointer"
                     >
                       <RotateCcw className="w-3 h-3" />
                       Restablecer filtros
@@ -920,9 +1011,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   return (
                     <tr
                       key={entry.id}
-                      className="hover:bg-[#F8FAFD] dark:hover:bg-white/[0.03] transition-colors"
+                      className="hover:bg-[#F8FAFD] dark:hover:bg-[#5E47DF]/8 transition-colors"
                     >
-                      <td className="py-2.5 px-4 font-mono tabular-nums text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                      <td className="py-2.5 px-4 font-mono tabular-nums text-slate-600 dark:text-[#A9ABAE] whitespace-nowrap">
                         {formatDateSpanish(entry.date)}
                       </td>
                       <td className="py-2.5 px-4 font-medium text-[#141313] dark:text-[#FFFAF8] whitespace-nowrap">
@@ -944,10 +1035,10 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                           </span>
                         </div>
                       </td>
-                      <td className="py-2.5 px-4 text-slate-700 dark:text-slate-300 max-w-sm truncate">
+                      <td className="py-2.5 px-4 text-slate-700 dark:text-[#D1D3D5] max-w-sm truncate">
                         {entry.description || '-'}
                       </td>
-                      <td className="py-2.5 px-4 text-center font-mono tabular-nums text-slate-500 whitespace-nowrap">
+                      <td className="py-2.5 px-4 text-center font-mono tabular-nums text-slate-500 dark:text-[#A9ABAE] whitespace-nowrap">
                         {entry.startTime && entry.endTime ? `${entry.startTime} - ${entry.endTime}` : '-'}
                       </td>
                       <td className="py-2.5 px-4 text-right font-mono tabular-nums">
@@ -958,7 +1049,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                               showSeconds: sec % 60 > 0,
                             })}
                           </span>
-                          <span className="text-[10px] text-slate-400 font-mono tabular-nums">
+                          <span className="text-[10px] text-slate-400 dark:text-[#A9ABAE] font-mono tabular-nums">
                             ({hours}h)
                           </span>
                         </div>
@@ -969,16 +1060,16 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               )}
             </tbody>
             <tfoot>
-              <tr className="bg-[#F8FAFD] dark:bg-[#222128] border-t-2 border-[#E3E8F2] dark:border-white/10 font-bold">
-                <td colSpan={6} className="py-3 px-4 text-right uppercase text-slate-600 dark:text-slate-400">
-                  Total Tiempo Acumulado:
+              <tr className="bg-[#F8FAFD] dark:bg-[#141313]/80 border-t-2 border-[#E3E8F2] dark:border-[#8F9193]/25 font-bold">
+                <td colSpan={6} className="py-3 px-4 text-right text-slate-600 dark:text-[#A9ABAE]">
+                  Total de tiempo acumulado:
                 </td>
-                <td className="py-3 px-4 text-right font-mono tabular-nums text-[#003F9B] dark:text-blue-400 text-sm">
+                <td className="py-3 px-4 text-right font-mono tabular-nums text-[#003F9B] dark:text-[#A8C7FA] text-sm">
                   <div className="flex flex-col items-end">
                     <span className="font-bold text-sm">
                       {formatSecondsToHuman(totalSeconds)}
                     </span>
-                    <span className="text-[11px] text-slate-400 font-normal">
+                    <span className="text-[11px] text-slate-400 dark:text-[#A9ABAE] font-normal">
                       ({totalHours}h)
                     </span>
                   </div>

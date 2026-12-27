@@ -68,7 +68,7 @@ export const WohrxLogo: React.FC<WohrxLogoProps> = ({
   };
 
   return (
-    <div className={`flex items-center gap-2 select-none ${className}`}>
+    <div className={`flex items-center gap-2.5 select-none ${className}`}>
       <img
         src="/assets/aistudio/Refresh-Logo_Wohrx_69795bd4.png"
         alt="Wohrx"
@@ -79,9 +79,9 @@ export const WohrxLogo: React.FC<WohrxLogoProps> = ({
 
       {showSubtitle && (
         <span
-          className={`text-[10px] font-bold tracking-widest uppercase ml-1 pl-2 border-l ${
+          className={`text-[11px] font-semibold tracking-[0.14em] uppercase pl-2.5 border-l font-display ${
             variant === 'white'
-              ? 'border-white/30 text-white/80'
+              ? 'border-[#FFFAF8]/35 text-[#FFFAF8]/88'
               : 'border-[#8F9193]/40 text-[#5E47DF]'
           }`}
         >

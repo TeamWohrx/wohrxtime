@@ -4,18 +4,28 @@
 import {
   collection,
   doc,
+  getDoc,
   setDoc,
   deleteDoc,
   onSnapshot,
   getDocs,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
-import { Project, TimeEntry, Timesheet, User } from '../types';
+import { Project, TimeEntry, Timesheet, User, UserCredential } from '../types';
 import {
   INITIAL_PROJECTS,
   INITIAL_USERS,
 } from '../data/mockData';
 import { normalizeDepartmentArea } from '../utils/areaStyles';
+import {
+  DEFAULT_ACCOUNT_SEEDS,
+  PRIMARY_ADMIN_ID,
+  PRIMARY_ADMIN_LEGAJO,
+  getEffectiveLoginKey,
+  isValidLegajoFormat,
+  normalizeLegajoDisplay,
+  normalizeLegajoKey,
+} from '../utils/authUtils';
 
 const COLLECTIONS = {
   USERS: 'users',
@@ -23,6 +33,18 @@ const COLLECTIONS = {
   TIME_ENTRIES: 'timeEntries',
   TIMESHEETS: 'timesheets',
 } as const;
+
+type FirestoreUserDoc = User & {
+  passwordHash?: string;
+};
+
+/**
+ * Strip passwordHash before returning User objects to React state / localStorage.
+ */
+function toPublicUser(docData: FirestoreUserDoc): User {
+  const { passwordHash: _ignored, ...rest } = docData;
+  return normalizeUserRecord(rest);
+}
 
 /**
  * Remove undefined properties so Firestore setDoc does not throw
@@ -92,9 +114,9 @@ export function subscribeToUsers(onUpdate: (users: User[]) => void): () => void 
     (snapshot) => {
       const items: User[] = [];
       snapshot.forEach((docSnap) => {
-        const u = docSnap.data() as User;
+        const u = docSnap.data() as FirestoreUserDoc;
         if (!isRemovedUser(u)) {
-          items.push(normalizeUserRecord(u));
+          items.push(toPublicUser(u));
         }
       });
       if (items.length > 0) {
@@ -269,6 +291,303 @@ export async function deleteUser(id: string): Promise<void> {
     console.error('Error deleting user:', error);
     handleFirestoreError(error, OperationType.DELETE, path);
   }
+}
+
+/**
+ * Bootstrap default accounts (16 legajos, Mario without legajo, and primary "administrador")
+ * storing ONLY salted PBKDF2-SHA256 hashes on the existing /users collection.
+ * Never overwrites existing passwords or custom legajos, and never touches /userCredentials.
+ */
+export async function ensureAuthBootstrap(): Promise<void> {
+  const nowIso = new Date().toISOString();
+
+  // 1. Ensure primary "administrador" user record and hash exist
+  try {
+    const adminSeed = INITIAL_USERS.find((u) => u.id === PRIMARY_ADMIN_ID);
+    const adminCredSeed = DEFAULT_ACCOUNT_SEEDS.find((s) => s.key === PRIMARY_ADMIN_LEGAJO);
+    const adminUserRef = doc(db, COLLECTIONS.USERS, PRIMARY_ADMIN_ID);
+    const adminUserSnap = await getDoc(adminUserRef);
+
+    if (!adminUserSnap.exists() && adminSeed && adminCredSeed) {
+      await setDoc(
+        adminUserRef,
+        cleanForFirestore({
+          ...adminSeed,
+          legajo: PRIMARY_ADMIN_LEGAJO,
+          passwordHash: adminCredSeed.passwordHash,
+          passwordUpdatedAt: nowIso,
+        })
+      );
+    } else if (adminUserSnap.exists() && adminCredSeed) {
+      const data = adminUserSnap.data() as FirestoreUserDoc;
+      if (!data.legajo || !data.passwordHash) {
+        await setDoc(
+          adminUserRef,
+          cleanForFirestore({
+            ...data,
+            id: PRIMARY_ADMIN_ID,
+            role: 'admin',
+            legajo: data.legajo || PRIMARY_ADMIN_LEGAJO,
+            passwordHash: data.passwordHash || adminCredSeed.passwordHash,
+            passwordUpdatedAt: data.passwordUpdatedAt || nowIso,
+          })
+        );
+      }
+    }
+  } catch (error) {
+    console.warn('Primary admin bootstrap warning:', error);
+    handleFirestoreError(error, OperationType.WRITE, `${COLLECTIONS.USERS}/${PRIMARY_ADMIN_ID}`);
+  }
+
+  // 2. Assign missing default legajos and salted PBKDF2 hashes on existing /users docs
+  try {
+    const usersSnap = await getDocs(collection(db, COLLECTIONS.USERS));
+    const seedByUserId = new Map(DEFAULT_ACCOUNT_SEEDS.map((s) => [s.userId, s]));
+    const existingIds = new Set<string>();
+    const takenKeys = new Set<string>();
+
+    for (const d of usersSnap.docs) {
+      const data = d.data() as FirestoreUserDoc;
+      existingIds.add(data.id || d.id);
+      if (data.legajo) {
+        takenKeys.add(normalizeLegajoKey(data.legajo));
+      }
+    }
+
+    for (const d of usersSnap.docs) {
+      const data = d.data() as FirestoreUserDoc;
+      const uid = data.id || d.id;
+      const seed = seedByUserId.get(uid);
+      if (!seed) continue;
+
+      let nextLegajo = data.legajo;
+      let changed = false;
+
+      if (!nextLegajo && seed.assignLegajoToUser) {
+        const key = normalizeLegajoKey(seed.displayLegajo);
+        if (!takenKeys.has(key)) {
+          nextLegajo = seed.displayLegajo;
+          takenKeys.add(key);
+          changed = true;
+        }
+      }
+
+      let nextHash = data.passwordHash;
+      let nextUpdatedAt = data.passwordUpdatedAt;
+      if (!nextHash) {
+        nextHash = seed.passwordHash;
+        nextUpdatedAt = nextUpdatedAt || nowIso;
+        changed = true;
+      }
+
+      if (changed) {
+        await setDoc(
+          doc(db, COLLECTIONS.USERS, d.id),
+          cleanForFirestore({
+            ...normalizeUserRecord({ ...data, id: uid, legajo: nextLegajo }),
+            passwordHash: nextHash,
+            passwordUpdatedAt: nextUpdatedAt,
+          })
+        );
+      }
+    }
+
+    // Create any missing INITIAL_USERS docs with default hash
+    for (const initUser of INITIAL_USERS) {
+      if (existingIds.has(initUser.id)) continue;
+      const seed = seedByUserId.get(initUser.id);
+      if (!seed) continue;
+      await setDoc(
+        doc(db, COLLECTIONS.USERS, initUser.id),
+        cleanForFirestore({
+          ...initUser,
+          passwordHash: seed.passwordHash,
+          passwordUpdatedAt: nowIso,
+        })
+      );
+    }
+  } catch (error) {
+    console.warn('Default users/auth sync note:', error);
+  }
+}
+
+/**
+ * Resolve a credential record from /users by legajo (or Mario / administrador).
+ * Returns the salted PBKDF2 hash stored on Firestore (never plaintext).
+ */
+export async function getUserCredentialByLegajo(
+  legajo: string
+): Promise<UserCredential | null> {
+  const key = normalizeLegajoKey(legajo);
+  if (!key || !isValidLegajoFormat(key)) return null;
+
+  try {
+    const usersSnap = await getDocs(collection(db, COLLECTIONS.USERS));
+    for (const d of usersSnap.docs) {
+      const data = d.data() as FirestoreUserDoc;
+      if (isRemovedUser(data)) continue;
+      const effectiveKey = getEffectiveLoginKey({ ...data, id: data.id || d.id });
+      if (!effectiveKey || normalizeLegajoKey(effectiveKey) !== key) continue;
+
+      const seed = DEFAULT_ACCOUNT_SEEDS.find((s) => s.userId === (data.id || d.id));
+      const storedHash = data.passwordHash || seed?.passwordHash;
+      if (!storedHash) return null;
+
+      return {
+        legajo: effectiveKey,
+        userId: data.id || d.id,
+        passwordHash: storedHash,
+        mustChangePassword: false,
+        updatedAt: data.passwordUpdatedAt || new Date().toISOString(),
+        updatedBy: 'users',
+      };
+    }
+
+    // Fallback check against default seed ID if users collection was temporarily empty
+    const matchingSeed = DEFAULT_ACCOUNT_SEEDS.find((s) => s.key === key);
+    if (matchingSeed) {
+      return {
+        legajo: matchingSeed.displayLegajo,
+        userId: matchingSeed.userId,
+        passwordHash: matchingSeed.passwordHash,
+        mustChangePassword: false,
+        updatedAt: new Date().toISOString(),
+        updatedBy: 'default-seed',
+      };
+    }
+
+    return null;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, COLLECTIONS.USERS);
+    throw error;
+  }
+}
+
+/**
+ * Save or replace a user's salted PBKDF2 password hash directly on /users/{userId}.
+ * Preserves existing fields (keeps Mario without legajo).
+ */
+export async function saveUserPasswordHash(
+  user: User,
+  passwordHash: string,
+  _updatedBy: string
+): Promise<string> {
+  const effectiveKey = getEffectiveLoginKey(user);
+  const displayLegajo = normalizeLegajoDisplay(effectiveKey || '');
+  if (!displayLegajo || !isValidLegajoFormat(displayLegajo)) {
+    throw new Error('El integrante debe tener un número de legajo o usuario válido antes de cambiar la contraseña.');
+  }
+
+  const nowIso = new Date().toISOString();
+  const path = `${COLLECTIONS.USERS}/${user.id}`;
+
+  try {
+    const userRef = doc(db, COLLECTIONS.USERS, user.id);
+    const snap = await getDoc(userRef);
+    const baseData = snap.exists() ? (snap.data() as FirestoreUserDoc) : user;
+
+    await setDoc(
+      userRef,
+      cleanForFirestore({
+        ...normalizeUserRecord({ ...baseData, id: user.id }),
+        passwordHash,
+        passwordUpdatedAt: nowIso,
+      })
+    );
+
+    return nowIso;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+    throw error;
+  }
+}
+
+/**
+ * Update a single user's legajo, enforcing uniqueness and preserving any existing password hash.
+ */
+export async function updateUserLegajo(
+  user: User,
+  newLegajoRaw: string,
+  allUsers: User[],
+  _updatedBy: string
+): Promise<User> {
+  const newLegajo = normalizeLegajoDisplay(newLegajoRaw);
+  if (!isValidLegajoFormat(newLegajo)) {
+    throw new Error('El legajo solo puede tener letras, números, "-" o "_" (máx. 40 caracteres).');
+  }
+
+  const newKey = normalizeLegajoKey(newLegajo);
+  const duplicate = allUsers.find(
+    (u) => u.id !== user.id && u.legajo && normalizeLegajoKey(u.legajo) === newKey
+  );
+  if (duplicate) {
+    throw new Error(`El legajo "${newLegajo}" ya está asignado a ${duplicate.name}.`);
+  }
+
+  const userRef = doc(db, COLLECTIONS.USERS, user.id);
+  const snap = await getDoc(userRef);
+  const existingData: Partial<FirestoreUserDoc> = snap.exists()
+    ? (snap.data() as FirestoreUserDoc)
+    : {};
+
+  const updatedDoc: FirestoreUserDoc = {
+    ...existingData,
+    ...normalizeUserRecord({ ...user, legajo: newLegajo }),
+    id: user.id,
+    legajo: newLegajo,
+    ...(existingData.passwordHash ? { passwordHash: existingData.passwordHash } : {}),
+  };
+
+  await setDoc(userRef, cleanForFirestore(updatedDoc));
+  return toPublicUser(updatedDoc);
+}
+
+/**
+ * Batch update legajos after validating uniqueness across the entire resulting roster.
+ */
+export async function batchUpdateUserLegajos(
+  assignments: Array<{ userId: string; legajo: string }>,
+  allUsers: User[],
+  updatedBy: string
+): Promise<User[]> {
+  const userById = new Map(allUsers.map((u) => [u.id, u]));
+  const finalLegajoByKey = new Map<string, string>();
+
+  // Seed with untouched users
+  const updatedIds = new Set(assignments.map((a) => a.userId));
+  for (const u of allUsers) {
+    if (!updatedIds.has(u.id) && u.legajo) {
+      finalLegajoByKey.set(normalizeLegajoKey(u.legajo), u.id);
+    }
+  }
+
+  // Validate incoming batch
+  for (const item of assignments) {
+    const clean = normalizeLegajoDisplay(item.legajo);
+    if (!isValidLegajoFormat(clean)) {
+      throw new Error(`Legajo inválido: "${item.legajo}".`);
+    }
+    const key = normalizeLegajoKey(clean);
+    const existingOwner = finalLegajoByKey.get(key);
+    if (existingOwner && existingOwner !== item.userId) {
+      const ownerName = userById.get(existingOwner)?.name || existingOwner;
+      throw new Error(`El legajo "${clean}" está duplicado (asignado a ${ownerName}).`);
+    }
+    finalLegajoByKey.set(key, item.userId);
+  }
+
+  // Apply updates sequentially so credential migration is deterministic
+  const updatedUsers: User[] = [];
+  let workingUsers = [...allUsers];
+  for (const item of assignments) {
+    const target = userById.get(item.userId);
+    if (!target) continue;
+    const saved = await updateUserLegajo(target, item.legajo, workingUsers, updatedBy);
+    updatedUsers.push(saved);
+    workingUsers = workingUsers.map((u) => (u.id === saved.id ? saved : u));
+  }
+
+  return updatedUsers;
 }
 
 /**

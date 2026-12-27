@@ -10,10 +10,26 @@
         "email": { "type": "string", "description": "Email address of the user", "maxLength": 150 },
         "role": { "type": "string", "enum": ["member", "admin"], "description": "User role" },
         "area": { "type": "string", "enum": ["Diseño e Identidad", "Marketing y Business Development", "Tecnología y Proyectos Digitales", "Legal, Compliance, Risk & Governance", "RRHH y Operaciones", "Administrador"], "description": "Department area" },
+        "legajo": { "type": "string", "description": "Unique employee legajo/username", "maxLength": 40, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "passwordUpdatedAt": { "type": "string", "description": "ISO timestamp of last password generation", "maxLength": 40 },
         "title": { "type": "string", "description": "Job title or position", "maxLength": 100 },
         "avatar": { "type": "string", "description": "Avatar URL or initial", "maxLength": 500 }
       },
       "required": ["id", "name", "email", "role", "area"]
+    },
+    "UserCredential": {
+      "title": "UserCredential",
+      "description": "Salted PBKDF2-SHA256 credential hash indexed by normalized legajo",
+      "type": "object",
+      "properties": {
+        "legajo": { "type": "string", "description": "Display legajo or username", "maxLength": 40, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "userId": { "type": "string", "description": "Associated User document ID", "maxLength": 128 },
+        "passwordHash": { "type": "string", "description": "Salted PBKDF2-SHA256 hash", "maxLength": 256, "pattern": "^pbkdf2\\$" },
+        "mustChangePassword": { "type": "boolean", "description": "Whether password must be changed on next login" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp of last credential update", "maxLength": 40 },
+        "updatedBy": { "type": "string", "description": "User ID or system marker that last updated the credential", "maxLength": 100 }
+      },
+      "required": ["legajo", "userId", "passwordHash", "mustChangePassword", "updatedAt", "updatedBy"]
     },
     "Project": {
       "title": "Project",
@@ -76,6 +92,10 @@
     "/users/{userId}": {
       "schema": "User",
       "description": "Team member profiles"
+    },
+    "/userCredentials/{legajoKey}": {
+      "schema": "UserCredential",
+      "description": "Salted PBKDF2-SHA256 password hashes keyed by normalized lowercase legajo"
     },
     "/projects/{projectId}": {
       "schema": "Project",

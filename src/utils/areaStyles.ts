@@ -31,17 +31,17 @@ export const AREA_STYLES: Record<DepartmentArea, AreaVisualStyle> = {
   'Tecnología y Proyectos Digitales': {
     hex: '#003F9B',
     avatarClass:
-      'bg-[#003F9B]/12 dark:bg-[#003F9B]/30 text-[#003F9B] dark:text-[#93C5FD] border-[#003F9B]/25 dark:border-[#60A5FA]/30',
+      'bg-[#003F9B]/12 dark:bg-[#003F9B]/45 text-[#003F9B] dark:text-[#FFFAF8] border-[#003F9B]/25 dark:border-[#003F9B]/80',
     badgeClass:
-      'bg-[#003F9B]/10 dark:bg-[#003F9B]/25 text-[#003F9B] dark:text-[#60A5FA] font-semibold',
-    labelClass: 'text-[#003F9B] dark:text-[#60A5FA]',
-    dotClass: 'bg-[#003F9B] dark:bg-[#60A5FA]',
+      'bg-[#003F9B]/10 dark:bg-[#003F9B]/38 text-[#003F9B] dark:text-[#FFFAF8] font-semibold',
+    labelClass: 'text-[#003F9B] dark:text-[#A8C7FA]',
+    dotClass: 'bg-[#003F9B] dark:bg-[#5E8FE6]',
     barClass: 'bg-[#003F9B]',
   },
   'Diseño e Identidad': {
     hex: '#0D9488',
     avatarClass:
-      'bg-[#0D9488]/12 dark:bg-[#14B8A6]/25 text-[#0F766E] dark:text-[#5EEAD4] border-[#0D9488]/25 dark:border-[#14B8A6]/35',
+      'bg-[#0D9488]/12 dark:bg-[#14B8A6]/25 text-[#0F766E] dark:text-[#5EEAD4] border-[#0D9488]/25 dark:border-[#14B8A6]/40',
     badgeClass:
       'bg-[#0D9488]/10 dark:bg-[#14B8A6]/20 text-[#0F766E] dark:text-[#5EEAD4] font-semibold',
     labelClass: 'text-[#0F766E] dark:text-[#2DD4BF]',
@@ -51,17 +51,17 @@ export const AREA_STYLES: Record<DepartmentArea, AreaVisualStyle> = {
   'Marketing y Business Development': {
     hex: '#FF3282',
     avatarClass:
-      'bg-[#FF3282]/12 dark:bg-[#FF3282]/25 text-[#D91B66] dark:text-[#FF85B3] border-[#FF3282]/25 dark:border-[#FF3282]/35',
+      'bg-[#FF3282]/12 dark:bg-[#FF3282]/30 text-[#D91B66] dark:text-[#FFFAF8] border-[#FF3282]/25 dark:border-[#FF3282]/60',
     badgeClass:
-      'bg-[#FF3282]/10 dark:bg-[#FF3282]/20 text-[#FF3282] dark:text-[#FF66A3] font-semibold',
-    labelClass: 'text-[#D91B66] dark:text-[#FF66A3]',
+      'bg-[#FF3282]/10 dark:bg-[#FF3282]/24 text-[#FF3282] dark:text-[#FFFAF8] font-semibold',
+    labelClass: 'text-[#D91B66] dark:text-[#FF6BA4]',
     dotClass: 'bg-[#FF3282]',
     barClass: 'bg-[#FF3282]',
   },
   'Legal, Compliance, Risk & Governance': {
     hex: '#D97706',
     avatarClass:
-      'bg-[#D97706]/12 dark:bg-[#F59E0B]/25 text-[#B45309] dark:text-[#FCD34D] border-[#D97706]/25 dark:border-[#F59E0B]/35',
+      'bg-[#D97706]/12 dark:bg-[#F59E0B]/25 text-[#B45309] dark:text-[#FCD34D] border-[#D97706]/25 dark:border-[#F59E0B]/40',
     badgeClass:
       'bg-[#D97706]/10 dark:bg-[#F59E0B]/20 text-[#B45309] dark:text-[#FCD34D] font-semibold',
     labelClass: 'text-[#B45309] dark:text-[#FBBF24]',
@@ -71,22 +71,22 @@ export const AREA_STYLES: Record<DepartmentArea, AreaVisualStyle> = {
   'RRHH y Operaciones': {
     hex: '#5E47DF',
     avatarClass:
-      'bg-[#5E47DF]/12 dark:bg-[#5E47DF]/30 text-[#5E47DF] dark:text-[#C4B5FD] border-[#5E47DF]/25 dark:border-[#A78BFA]/30',
+      'bg-[#5E47DF]/12 dark:bg-[#5E47DF]/40 text-[#5E47DF] dark:text-[#FFFAF8] border-[#5E47DF]/25 dark:border-[#5E47DF]/70',
     badgeClass:
-      'bg-[#5E47DF]/10 dark:bg-[#5E47DF]/20 text-[#5E47DF] dark:text-[#A78BFA] font-semibold',
-    labelClass: 'text-[#5E47DF] dark:text-[#A78BFA]',
-    dotClass: 'bg-[#5E47DF] dark:bg-[#A78BFA]',
+      'bg-[#5E47DF]/10 dark:bg-[#5E47DF]/32 text-[#5E47DF] dark:text-[#FFFAF8] font-semibold',
+    labelClass: 'text-[#5E47DF] dark:text-[#B8A9FF]',
+    dotClass: 'bg-[#5E47DF] dark:bg-[#8E7CFF]',
     barClass: 'bg-[#5E47DF]',
   },
   Administrador: {
     hex: '#141313',
     avatarClass:
-      'bg-[#141313]/10 dark:bg-white/12 text-[#141313] dark:text-[#FFFAF8] border-[#141313]/20 dark:border-white/20',
+      'bg-[#141313]/10 dark:bg-[#8F9193]/20 text-[#141313] dark:text-[#FFFAF8] border-[#141313]/20 dark:border-[#8F9193]/40',
     badgeClass:
-      'bg-[#141313]/10 dark:bg-white/10 text-[#141313] dark:text-[#FFFAF8] font-semibold',
-    labelClass: 'text-[#141313] dark:text-[#E2E8F0]',
-    dotClass: 'bg-[#141313] dark:bg-[#E2E8F0]',
-    barClass: 'bg-[#141313] dark:bg-[#E2E8F0]',
+      'bg-[#141313]/10 dark:bg-[#8F9193]/18 text-[#141313] dark:text-[#FFFAF8] font-semibold',
+    labelClass: 'text-[#141313] dark:text-[#FFFAF8]',
+    dotClass: 'bg-[#141313] dark:bg-[#FFFAF8]',
+    barClass: 'bg-[#141313] dark:bg-[#8F9193]',
   },
 };
 

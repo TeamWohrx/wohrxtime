@@ -18,11 +18,11 @@ export interface FormatDurationOptions {
 }
 
 /**
- * Formats time duration into user-friendly "X h Y mn" (and optional "Z s")
+ * Formats time duration into user-friendly "X h Y min" (and optional "Z s")
  * Examples:
- *   3 minutes -> "0 h 03 mn"
- *   3 minutes 20s -> "0 h 03 mn 20 s"
- *   75 minutes -> "1 h 15 mn"
+ *   3 minutes -> "0 h 03 min"
+ *   3 minutes 20s -> "0 h 03 min 20 s"
+ *   75 minutes -> "1 h 15 min"
  */
 export function formatDurationHuman(
   minutes: number,
@@ -47,16 +47,16 @@ export function formatDurationHuman(
 
   if (shouldShowSeconds) {
     if (hours > 0 || alwaysShowHours) {
-      return `${hours} h ${mins.toString().padStart(2, '0')} mn ${secs.toString().padStart(2, '0')} s`;
+      return `${hours} h ${mins.toString().padStart(2, '0')} min ${secs.toString().padStart(2, '0')} s`;
     }
-    return `${mins} mn ${secs.toString().padStart(2, '0')} s`;
+    return `${mins} min ${secs.toString().padStart(2, '0')} s`;
   }
 
   if (hours > 0 || alwaysShowHours) {
-    return `${hours} h ${mins.toString().padStart(2, '0')} mn`;
+    return `${hours} h ${mins.toString().padStart(2, '0')} min`;
   }
 
-  return `${mins} mn`;
+  return `${mins} min`;
 }
 
 export function formatSecondsToHuman(
@@ -79,7 +79,7 @@ export function decimalHoursToMinutes(hours: number): number {
 }
 
 export function formatCurrency(amount: number, currency = 'USD'): string {
-  return new Intl.NumberFormat('es-ES', {
+  return new Intl.NumberFormat('es-AR', {
     style: 'currency',
     currency: currency,
     maximumFractionDigits: 2,
@@ -159,20 +159,20 @@ export function formatWeekRange(monday: Date): string {
   sunday.setDate(monday.getDate() + 6);
 
   const startDay = monday.getDate();
-  const startMonth = monday.toLocaleDateString('es-ES', { month: 'short' });
+  const startMonth = monday.toLocaleDateString('es-AR', { month: 'short' });
   const endDay = sunday.getDate();
-  const endMonth = sunday.toLocaleDateString('es-ES', { month: 'short' });
+  const endMonth = sunday.toLocaleDateString('es-AR', { month: 'short' });
   const endYear = sunday.getFullYear();
 
   if (startMonth === endMonth) {
-    return `${startDay} - ${endDay} ${startMonth} ${endYear}`;
+    return `${startDay}–${endDay} ${startMonth} ${endYear}`;
   }
-  return `${startDay} ${startMonth} - ${endDay} ${endMonth} ${endYear}`;
+  return `${startDay} ${startMonth} – ${endDay} ${endMonth} ${endYear}`;
 }
 
 export function formatDateSpanish(dateStr: string): string {
   const date = parseISODate(dateStr);
-  return date.toLocaleDateString('es-ES', {
+  return date.toLocaleDateString('es-AR', {
     weekday: 'short',
     day: 'numeric',
     month: 'short',

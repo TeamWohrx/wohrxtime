@@ -4,7 +4,6 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 import {
   ActiveTimer,
   DepartmentArea,
@@ -17,7 +16,6 @@ import {
   INITIAL_PROJECTS,
   INITIAL_USERS,
 } from './data/mockData';
-import { auth, googleProvider, signInWithPopup, signOut } from './firebase';
 import {
   subscribeToUsers,
   subscribeToProjects,
@@ -30,6 +28,11 @@ import {
   saveTimesheet,
   deleteUser,
   seedInitialDataIfEmpty,
+  ensureAuthBootstrap,
+  getUserCredentialByLegajo,
+  saveUserPasswordHash,
+  updateUserLegajo,
+  batchUpdateUserLegajos,
   isDemoEntryId,
   isDemoTimesheetId,
   isRemovedUser,
@@ -39,12 +42,22 @@ import {
   clearAllTimeRecordsFromFirestore,
 } from './services/firestoreService';
 import { Navbar } from './components/Navigation/Navbar';
+import { LoginView } from './components/Auth/LoginView';
 import { TimeTrackerView } from './components/TimeTracker/TimeTrackerView';
 import { TimesheetView } from './components/Timesheets/TimesheetView';
 import { ReportsView } from './components/Reports/ReportsView';
 import { ProjectsView } from './components/Projects/ProjectsView';
 import { decimalHoursToMinutes, formatSecondsToDigital, toISODateString } from './utils/timeUtils';
 import { AREA_COLORS, normalizeDepartmentArea } from './utils/areaStyles';
+import {
+  DEFAULT_ACCOUNT_SEEDS,
+  generateTemporaryPassword,
+  hashPassword,
+  isPrimaryAdmin,
+  isValidLegajoFormat,
+  normalizeLegajoKey,
+  verifyPassword,
+} from './utils/authUtils';
 
 const STORAGE_KEYS = {
   USERS: 'cronosflow_users_v4',
@@ -84,10 +97,10 @@ export default function App() {
     }
   }, [isDarkMode]);
 
-  // Auth User from Firebase
-  const [authUser, setAuthUser] = useState<FirebaseUser | null>(null);
+  // Authenticated session user (kept in memory only — no passwordless auto-login)
+  const [authenticatedUser, setAuthenticatedUser] = useState<User | null>(null);
+  const [isBootstrappingAuth, setIsBootstrappingAuth] = useState<boolean>(true);
   const [isSyncActive, setIsSyncActive] = useState<boolean>(false);
-  const [authError, setAuthError] = useState<string | null>(null);
 
   // Users
   const [users, setUsers] = useState<User[]>(() => {
@@ -240,11 +253,15 @@ export default function App() {
     setIsSyncActive(true);
 
     // Initial check and seed basic team users & projects if cloud database is empty,
-    // then migrate any legacy department names ('Marketing', 'Sistemas', 'RRHH').
+    // migrate legacy department names, then bootstrap default salted credential hashes & legajos.
     seedInitialDataIfEmpty()
       .then(() => migrateDepartmentsInFirestore())
+      .then(() => ensureAuthBootstrap())
       .catch((err) => {
-        console.warn('Seed/migration check:', err);
+        console.warn('Seed/migration/auth bootstrap check:', err);
+      })
+      .finally(() => {
+        setIsBootstrappingAuth(false);
       });
 
     // Automatically purge any lingering demo/fake entries from Firestore
@@ -266,6 +283,10 @@ export default function App() {
           if (stillExists) return stillExists;
           return serverUsers.find((u) => u.name.includes('Nahir')) || serverUsers[0];
         });
+        setAuthenticatedUser((prev) => {
+          if (!prev) return null;
+          return serverUsers.find((u) => u.id === prev.id) || prev;
+        });
       }
     });
 
@@ -285,30 +306,11 @@ export default function App() {
       setTimesheets(serverTimesheets.filter((t) => !isDemoTimesheetId(t.id)));
     });
 
-    // Also observe Google Auth for optional user identification
-    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
-      setAuthUser(user);
-      if (user) {
-        setUsers((prevUsers) => {
-          const matched = prevUsers.find(
-            (u) =>
-              u.email.toLowerCase() === (user.email || '').toLowerCase() ||
-              (user.displayName && u.name.toLowerCase() === user.displayName.toLowerCase())
-          );
-          if (matched) {
-            setCurrentUser(matched);
-          }
-          return prevUsers;
-        });
-      }
-    });
-
     return () => {
       unsubUsers();
       unsubProjects();
       unsubEntries();
       unsubTimesheets();
-      unsubscribeAuth();
     };
   }, []);
 
@@ -402,23 +404,112 @@ export default function App() {
     }
   }, [timer.isRunning, timer.isPaused, timer.elapsedSeconds]);
 
-  // Auth Handlers
-  const handleLogin = async () => {
-    setAuthError(null);
-    try {
-      await signInWithPopup(auth, googleProvider);
-    } catch (error: any) {
-      console.error('Login error:', error);
-      setAuthError('No se pudo completar el inicio de sesión con Google.');
+  // Auth Handlers (Legajo/usuario + salted PBKDF2 password hash)
+  const handleLoginWithLegajo = async (legajoInput: string, passwordInput: string) => {
+    const genericError = 'Legajo o contraseña incorrectos.';
+    const key = normalizeLegajoKey(legajoInput);
+    if (!key || !passwordInput || !isValidLegajoFormat(legajoInput)) {
+      throw new Error(genericError);
+    }
+
+    let credential = await getUserCredentialByLegajo(legajoInput);
+
+    // Ensure default salted hash doc exists in Firestore if this is a known default account
+    const matchingSeed = DEFAULT_ACCOUNT_SEEDS.find((s) => s.key === key);
+    if (!credential && matchingSeed) {
+      await ensureAuthBootstrap();
+      credential = await getUserCredentialByLegajo(legajoInput);
+    }
+
+    if (!credential) {
+      throw new Error(genericError);
+    }
+
+    const isValid = await verifyPassword(passwordInput, credential.passwordHash);
+    if (!isValid) {
+      throw new Error(genericError);
+    }
+
+    const matchedUser =
+      users.find((u) => u.id === credential.userId) ||
+      INITIAL_USERS.find((u) => u.id === credential.userId);
+
+    if (!matchedUser) {
+      throw new Error(genericError);
+    }
+
+    setAuthenticatedUser(matchedUser);
+    setCurrentUser(matchedUser);
+  };
+
+  const handleLogout = () => {
+    setAuthenticatedUser(null);
+    setCurrentTab('tracker');
+  };
+
+  const canSwitchAccounts = isPrimaryAdmin(authenticatedUser);
+
+  const handleSelectActiveUser = (user: User) => {
+    if (!canSwitchAccounts) return;
+    setCurrentUser(user);
+  };
+
+  const handleUpdateUserLegajo = async (user: User, newLegajo: string) => {
+    const updated = await updateUserLegajo(
+      user,
+      newLegajo,
+      users,
+      authenticatedUser?.id || 'admin'
+    );
+    setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
+    if (currentUser.id === updated.id) setCurrentUser(updated);
+    if (authenticatedUser?.id === updated.id) setAuthenticatedUser(updated);
+  };
+
+  const handleBatchUpdateLegajos = async (
+    assignments: Array<{ userId: string; legajo: string }>
+  ) => {
+    const updatedList = await batchUpdateUserLegajos(
+      assignments,
+      users,
+      authenticatedUser?.id || 'admin'
+    );
+    const updatedById = new Map(updatedList.map((u) => [u.id, u]));
+    setUsers((prev) => prev.map((u) => updatedById.get(u.id) || u));
+    const currentUpdated = updatedById.get(currentUser.id);
+    if (currentUpdated) setCurrentUser(currentUpdated);
+    if (authenticatedUser) {
+      const authUpdated = updatedById.get(authenticatedUser.id);
+      if (authUpdated) setAuthenticatedUser(authUpdated);
     }
   };
 
-  const handleLogout = async () => {
-    try {
-      await signOut(auth);
-    } catch (error) {
-      console.error('Logout error:', error);
+  const handleGenerateUserPassword = async (
+    user: User,
+    customPassword?: string
+  ): Promise<string> => {
+    const plainPassword =
+      customPassword && customPassword.trim().length > 0
+        ? customPassword.trim()
+        : generateTemporaryPassword(10);
+    const hash = await hashPassword(plainPassword);
+    const updatedAt = await saveUserPasswordHash(
+      user,
+      hash,
+      authenticatedUser?.id || 'admin'
+    );
+    setUsers((prev) =>
+      prev.map((u) => (u.id === user.id ? { ...u, passwordUpdatedAt: updatedAt } : u))
+    );
+    if (currentUser.id === user.id) {
+      setCurrentUser((prev) => ({ ...prev, passwordUpdatedAt: updatedAt }));
     }
+    if (authenticatedUser?.id === user.id) {
+      setAuthenticatedUser((prev) =>
+        prev ? { ...prev, passwordUpdatedAt: updatedAt } : prev
+      );
+    }
+    return plainPassword;
   };
 
   // Timer Handlers (Wall-clock accurate across multiple screens & background tabs)
@@ -740,8 +831,19 @@ export default function App() {
     await clearAllTimeRecordsFromFirestore();
   };
 
+  if (!authenticatedUser) {
+    return (
+      <LoginView
+        onLogin={handleLoginWithLegajo}
+        isDarkMode={isDarkMode}
+        onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
+        isBootstrapping={isBootstrappingAuth}
+      />
+    );
+  }
+
   return (
-    <div className="min-h-full flex flex-col bg-[#F5F7FB] dark:bg-[#141313] text-[#141313] dark:text-[#FFFAF8] transition-colors">
+    <div className="min-h-full flex flex-col bg-[#EBF0F8] dark:bg-transparent text-[#141313] dark:text-[#FFFAF8] transition-colors">
       {/* Top Bar Navigation */}
       <Navbar
         currentTab={currentTab}
@@ -749,11 +851,10 @@ export default function App() {
         timer={timer}
         currentUser={currentUser}
         allUsers={users}
-        onSelectUser={setCurrentUser}
+        onSelectUser={handleSelectActiveUser}
+        canSwitchAccounts={canSwitchAccounts}
         isDarkMode={isDarkMode}
         onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
-        authUser={authUser}
-        onLogin={handleLogin}
         onLogout={handleLogout}
         isSyncActive={isSyncActive}
       />
@@ -772,11 +873,14 @@ export default function App() {
             entries={entries}
             projects={projects}
             currentUser={currentUser}
+            authenticatedUser={authenticatedUser}
             allUsers={users}
-            onSelectUser={setCurrentUser}
+            onSelectUser={canSwitchAccounts ? handleSelectActiveUser : undefined}
             onAddManualEntry={handleAddManualEntry}
             onDeleteEntry={handleDeleteEntry}
             onUpdateEntry={handleUpdateEntry}
+            onAddProject={handleAddProject}
+            onDeleteProject={handleDeleteProject}
           />
         )}
 
@@ -814,6 +918,10 @@ export default function App() {
             onUpdateProject={handleUpdateProject}
             onDeleteProject={handleDeleteProject}
             onDeleteUser={handleDeleteUser}
+            onUpdateUserLegajo={handleUpdateUserLegajo}
+            onBatchUpdateLegajos={handleBatchUpdateLegajos}
+            onGenerateUserPassword={handleGenerateUserPassword}
+            canManageAuth={authenticatedUser.role === 'admin'}
             onResetSeedData={handleResetSeedData}
           />
         )}

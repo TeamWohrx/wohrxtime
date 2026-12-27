@@ -37,12 +37,12 @@ export function exportEntriesToCSV(
     'Colaborador',
     'Área',
     'Proyecto',
-    'Descripción de Tarea',
-    'Hora Inicio',
-    'Hora Fin',
-    'Tiempo (x h x mn)',
-    'Minutos Totales',
-    'Horas Decimales',
+    'Descripción de la tarea',
+    'Hora de inicio',
+    'Hora de fin',
+    'Tiempo (h y min)',
+    'Minutos totales',
+    'Horas decimales',
   ];
 
   const escapeCell = (val: string | number | undefined | null): string => {
@@ -150,12 +150,12 @@ export function exportEntriesToExcel(
     <body>
       <h2 style="color: #003F9B;">${reportTitle}</h2>
       ${subjectLabel ? `<p><strong>Colaborador / Alcance:</strong> ${subjectLabel}</p>` : ''}
-      <p>Generado el: ${new Date().toLocaleString('es-ES')}</p>
+      <p>Generado el: ${new Date().toLocaleString('es-AR')}</p>
       <table style="margin-bottom: 20px;">
         <tr class="summary-header">
-          <td style="padding: 8px; border: 1px solid #cbd5e1;">Total Tiempo Trabajado:</td>
+          <td style="padding: 8px; border: 1px solid #cbd5e1;">Total de tiempo trabajado:</td>
           <td style="padding: 8px; border: 1px solid #cbd5e1; font-weight: bold; color: #003F9B;">${totalFormatted} (${totalHours.toFixed(2)} h)</td>
-          <td style="padding: 8px; border: 1px solid #cbd5e1;">Total Registros:</td>
+          <td style="padding: 8px; border: 1px solid #cbd5e1;">Total de registros:</td>
           <td style="padding: 8px; border: 1px solid #cbd5e1;">${entries.length}</td>
         </tr>
       </table>
@@ -166,17 +166,17 @@ export function exportEntriesToExcel(
             <th>Colaborador</th>
             <th>Área</th>
             <th>Proyecto</th>
-            <th>Descripción de Tarea</th>
+            <th>Descripción de la tarea</th>
             <th>Inicio</th>
             <th>Fin</th>
-            <th>Tiempo (x h x mn)</th>
-            <th>Horas Decimales</th>
+            <th>Tiempo (h y min)</th>
+            <th>Horas decimales</th>
           </tr>
         </thead>
         <tbody>
           ${rowsHtml}
           <tr class="total-row">
-            <td colspan="7" style="padding: 10px; text-align: right; border: 1px solid #94a3b8;">TOTAL TIEMPO ACUMULADO:</td>
+            <td colspan="7" style="padding: 10px; text-align: right; border: 1px solid #94a3b8;">Total de tiempo acumulado:</td>
             <td style="padding: 10px; text-align: right; border: 1px solid #94a3b8; font-weight: bold; color: #003F9B;">${totalFormatted}</td>
             <td style="padding: 10px; text-align: right; border: 1px solid #94a3b8; color: #003F9B;">${totalHours.toFixed(2)} h</td>
           </tr>
