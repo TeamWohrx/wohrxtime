@@ -195,7 +195,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
         </div>
 
         {/* Centered form container — translucent warm white / dark card on mobile & tablet */}
-        <div className="w-full max-w-sm mx-auto my-4 lg:my-0 space-y-5 bg-[#FFFAF8]/92 dark:bg-[#1B1A20]/84 backdrop-blur-md border border-[#FFFAF8]/45 dark:border-[#8F9193]/28 rounded-2xl shadow-2xl dark:shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)] p-6 sm:p-8 lg:bg-transparent lg:dark:bg-transparent lg:backdrop-blur-none lg:border-0 lg:rounded-none lg:shadow-none lg:dark:shadow-none lg:p-0">
+        <div className="w-full max-w-sm mx-auto my-4 lg:my-0 space-y-5 bg-[#FFFAF8]/92 dark:bg-[#1B1A20]/84 backdrop-blur-md border border-[#FFFAF8]/45 dark:border-[#8F9193]/28 rounded-2xl shadow-2xl p-6 sm:p-8 lg:bg-transparent lg:dark:bg-transparent lg:backdrop-blur-none lg:border-0 lg:rounded-none lg:shadow-none lg:p-0">
           {/* Mobile & Tablet ONLY: Wohrx identity logo left-aligned to match form axis */}
           <div className="flex lg:hidden items-center justify-start pb-1">
             <WohrxLogo variant={isDarkMode ? 'white' : 'blue'} showSubtitle size="md" />
@@ -232,7 +232,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     if (error) setError(null);
                   }}
                   disabled={isSubmitting}
-                  className="w-full pl-9 pr-3 py-2.5 text-sm font-sans tabular-nums tracking-[0.02em] bg-[#F5F7FB] dark:bg-[#1B1A20]/90 border border-[#8F9193]/35 dark:border-[#8F9193]/28 dark:hover:border-[#5E47DF]/55 rounded-lg text-[#141313] dark:text-[#FFFAF8] dark:shadow-[inset_0_1px_0_rgba(255,250,248,0.04)] placeholder:text-[#8F9193] focus:outline-none focus:ring-2 focus:ring-[#5E47DF]/25 dark:focus:ring-[#5E47DF]/35 focus:border-[#003F9B] dark:focus:border-[#5E47DF] transition-colors disabled:opacity-60"
+                  className="w-full pl-9 pr-3 py-2.5 text-sm font-sans tabular-nums tracking-[0.02em] bg-[#F5F7FB] dark:bg-[#1B1A20]/90 border border-[#8F9193]/35 dark:border-[#8F9193]/28 dark:hover:border-[#5E47DF]/55 rounded-lg text-[#141313] dark:text-[#FFFAF8] placeholder:text-[#8F9193] focus:outline-none focus:ring-2 focus:ring-[#5E47DF]/25 dark:focus:ring-[#5E47DF]/35 focus:border-[#003F9B] dark:focus:border-[#5E47DF] transition-colors disabled:opacity-60"
                 />
               </div>
             </div>
@@ -257,7 +257,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     if (error) setError(null);
                   }}
                   disabled={isSubmitting}
-                  className="w-full pl-9 pr-10 py-2.5 text-sm bg-[#F5F7FB] dark:bg-[#1B1A20]/90 border border-[#8F9193]/35 dark:border-[#8F9193]/28 dark:hover:border-[#5E47DF]/55 rounded-lg text-[#141313] dark:text-[#FFFAF8] dark:shadow-[inset_0_1px_0_rgba(255,250,248,0.04)] placeholder:text-[#8F9193] focus:outline-none focus:ring-2 focus:ring-[#5E47DF]/25 dark:focus:ring-[#5E47DF]/35 focus:border-[#003F9B] dark:focus:border-[#5E47DF] transition-colors disabled:opacity-60"
+                  className="w-full pl-9 pr-10 py-2.5 text-sm bg-[#F5F7FB] dark:bg-[#1B1A20]/90 border border-[#8F9193]/35 dark:border-[#8F9193]/28 dark:hover:border-[#5E47DF]/55 rounded-lg text-[#141313] dark:text-[#FFFAF8] placeholder:text-[#8F9193] focus:outline-none focus:ring-2 focus:ring-[#5E47DF]/25 dark:focus:ring-[#5E47DF]/35 focus:border-[#003F9B] dark:focus:border-[#5E47DF] transition-colors disabled:opacity-60"
                 />
                 <button
                   type="button"
@@ -303,7 +303,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
             <button
               type="submit"
               disabled={isSubmitting || isBootstrapping}
-              className="group w-full py-2.5 px-4 text-sm font-bold text-[#FFFAF8] bg-gradient-to-r from-[#003F9B] via-[#5E47DF] to-[#FF3282] hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5E47DF]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFFAF8] dark:focus-visible:ring-offset-[#141313] disabled:opacity-60 disabled:cursor-not-allowed rounded-lg shadow-sm dark:shadow-[0_10px_28px_-10px_rgba(94,71,223,0.55)] transition-all cursor-pointer active:scale-[0.99] flex items-center justify-center gap-2"
+              className="group w-full py-2.5 px-4 text-sm font-bold text-[#FFFAF8] bg-gradient-to-r from-[#003F9B] via-[#5E47DF] to-[#FF3282] hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5E47DF]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFFAF8] dark:focus-visible:ring-offset-[#141313] disabled:opacity-60 disabled:cursor-not-allowed rounded-lg shadow-sm transition-all cursor-pointer active:scale-[0.99] flex items-center justify-center gap-2"
             >
               {isSubmitting || isBootstrapping ? (
                 <>

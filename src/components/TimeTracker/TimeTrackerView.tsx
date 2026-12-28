@@ -708,10 +708,10 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
       {/* Main Tracker Card (Hero funcional) */}
       {activeMode === 'timer' ? (
         <div
-          className={`relative z-20 backdrop-blur-lg rounded-xl transition-all ${
+          className={`relative z-20 rounded-xl transition-all ${
             timer.isRunning
-              ? 'bg-gradient-to-br from-[#003F9B]/[0.24] via-[#003F9B]/[0.14] to-[#003F9B]/[0.08] dark:from-[#003F9B]/44 dark:via-[#003F9B]/30 dark:to-[#003F9B]/18 border border-[#003F9B]/50 dark:border-[#003F9B]/70 shadow-[inset_0_1px_0_rgba(255,250,248,0.9),0_14px_38px_-14px_rgba(0,63,155,0.36)] dark:shadow-[inset_0_1px_0_rgba(255,250,248,0.16),0_14px_36px_-16px_rgba(0,0,0,0.62)]'
-              : 'bg-gradient-to-br from-[#003F9B]/[0.18] via-[#003F9B]/[0.11] to-[#003F9B]/[0.06] dark:from-[#003F9B]/36 dark:via-[#003F9B]/24 dark:to-[#003F9B]/14 border border-[#003F9B]/35 dark:border-[#003F9B]/55 shadow-[inset_0_1px_0_rgba(255,250,248,0.85),0_12px_34px_-14px_rgba(0,63,155,0.28)] dark:shadow-[inset_0_1px_0_rgba(255,250,248,0.14),0_14px_36px_-16px_rgba(0,0,0,0.58)]'
+              ? 'bg-[#D2DFEF] dark:bg-[#132D57] border border-[#003F9B]/55 dark:border-[#003F9B]/80 shadow-lg'
+              : 'bg-[#DFE7F4] dark:bg-[#102445] border border-[#003F9B]/40 dark:border-[#003F9B]/65 shadow-md'
           }`}
         >
           {/* Official Wohrx Azul Top Strip */}
@@ -794,7 +794,7 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                   <div
                     role="listbox"
                     aria-label="Proyecto o Área"
-                    className="absolute left-0 right-0 mt-1.5 z-40 bg-[#FFFAF8] dark:bg-[#1B1A20] border border-[#003F9B]/28 dark:border-[#003F9B]/40 rounded-xl shadow-lg shadow-[#003F9B]/14 dark:shadow-black/45 overflow-hidden"
+                    className="absolute left-0 right-0 mt-1.5 z-40 bg-[#FFFAF8] dark:bg-[#1B1A20] border border-[#003F9B]/28 dark:border-[#003F9B]/40 rounded-xl shadow-lg overflow-hidden"
                   >
                     {/* Manual search input */}
                     <div className="p-2 border-b border-[#8F9193]/20 dark:border-[#8F9193]/22 bg-[#FFFAF8] dark:bg-[#222128]/70">
@@ -1022,7 +1022,7 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                   {!timer.isRunning ? (
                     <button
                       onClick={handleStart}
-                      className="flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold text-[#FFFAF8] bg-[#003F9B] hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003F9B]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFFAF8] dark:focus-visible:ring-offset-[#141313] shadow-md shadow-[#003F9B]/25 transition-all cursor-pointer whitespace-nowrap active:scale-[0.98]"
+                      className="flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold text-[#FFFAF8] bg-[#003F9B] hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003F9B]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFFAF8] dark:focus-visible:ring-offset-[#141313] shadow-md transition-all cursor-pointer whitespace-nowrap active:scale-[0.98]"
                     >
                       <Play className="w-4 h-4 fill-current" />
                       <span>Iniciar</span>
@@ -1049,7 +1049,7 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
 
                       <button
                         onClick={onStopTimer}
-                        className="flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-bold text-[#FFFAF8] bg-[#003F9B] hover:brightness-95 shadow-md shadow-[#003F9B]/25 transition-all cursor-pointer whitespace-nowrap active:scale-[0.98]"
+                        className="flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-bold text-[#FFFAF8] bg-[#003F9B] hover:brightness-95 shadow-md transition-all cursor-pointer whitespace-nowrap active:scale-[0.98]"
                         title="Guardar registro en la planilla"
                       >
                         <Square className="w-4 h-4 fill-current" />
@@ -1071,10 +1071,10 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
           </div>
         </div>
       ) : (
-        /* Manual Entry Form — Wohrx V6 Magenta frosted glass & airy 3-row hierarchy */
+        /* Manual Entry Form — Wohrx V6 flat Magenta surface & airy 3-row hierarchy */
         <form
           onSubmit={handleSaveManual}
-          className="relative z-20 bg-gradient-to-br from-[#FF3282]/[0.20] via-[#FF3282]/[0.12] to-[#FF3282]/[0.07] dark:from-[#FF3282]/32 dark:via-[#FF3282]/20 dark:to-[#FF3282]/12 backdrop-blur-lg border border-[#FF3282]/40 dark:border-[#FF3282]/48 shadow-[inset_0_1px_0_rgba(255,250,248,0.85),0_12px_34px_-14px_rgba(255,50,130,0.28)] dark:shadow-[inset_0_1px_0_rgba(255,250,248,0.14),0_14px_36px_-16px_rgba(0,0,0,0.58)] rounded-xl"
+          className="relative z-20 bg-[#FFE4EF] dark:bg-[#4C1A2E] border border-[#FF3282]/40 dark:border-[#FF3282]/65 shadow-md rounded-xl"
         >
           <div className="h-1 w-full rounded-t-xl bg-[#FF3282]" />
 
@@ -1229,7 +1229,7 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                 <div
                   role="listbox"
                   aria-label="Proyecto o área"
-                  className="absolute left-0 right-0 mt-1.5 z-40 bg-[#FFFAF8] dark:bg-[#1B1A20] border border-[#FF3282]/28 dark:border-[#FF3282]/30 rounded-xl shadow-lg shadow-[#FF3282]/12 dark:shadow-black/45 overflow-hidden"
+                  className="absolute left-0 right-0 mt-1.5 z-40 bg-[#FFFAF8] dark:bg-[#1B1A20] border border-[#FF3282]/28 dark:border-[#FF3282]/30 rounded-xl shadow-lg overflow-hidden"
                 >
                   {/* Manual search input */}
                   <div className="p-2 border-b border-[#8F9193]/20 dark:border-[#8F9193]/22 bg-[#FFFAF8] dark:bg-[#222128]/70">
@@ -1449,7 +1449,7 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
 
               <button
                 type="submit"
-                className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg text-sm font-bold text-[#FFFAF8] bg-[#FF3282] hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF3282]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFFAF8] dark:focus-visible:ring-offset-[#141313] shadow-md shadow-[#FF3282]/25 transition-all cursor-pointer active:scale-[0.98] whitespace-nowrap shrink-0"
+                className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg text-sm font-bold text-[#FFFAF8] bg-[#FF3282] hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF3282]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFFAF8] dark:focus-visible:ring-offset-[#141313] shadow-md transition-all cursor-pointer active:scale-[0.98] whitespace-nowrap shrink-0"
               >
                 <Plus className="w-4 h-4" />
                 <span>Guardar registro</span>
@@ -1460,7 +1460,7 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
       )}
 
       {/* PANEL DE CUMPLIMIENTO POR PERFIL */}
-      <div className="bg-[#FFFAF8] dark:bg-[#1B1A20]/90 dark:backdrop-blur-md border border-[#8F9193]/25 dark:border-[#8F9193]/22 rounded-xl p-5 sm:p-6 shadow-xs dark:shadow-[0_14px_40px_-20px_rgba(0,0,0,0.72)] space-y-4">
+      <div className="bg-[#FFFAF8] dark:bg-[#1B1A20]/90 dark:backdrop-blur-md border border-[#8F9193]/25 dark:border-[#8F9193]/22 rounded-xl p-5 sm:p-6 shadow-xs space-y-4">
           <div className="space-y-3 border-b border-[#8F9193]/20 dark:border-[#8F9193]/20 pb-4">
             {/* Row 1: Title + Date/Mode Controls */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -1587,7 +1587,7 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                       role="listbox"
                       aria-multiselectable="true"
                       aria-label="Filtrar por área"
-                      className="absolute left-0 sm:left-auto sm:right-0 mt-1.5 w-72 z-20 bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-[#8F9193]/28 rounded-xl shadow-lg shadow-slate-900/10 dark:shadow-black/60 overflow-hidden"
+                      className="absolute left-0 sm:left-auto sm:right-0 mt-1.5 w-72 z-20 bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-[#8F9193]/28 rounded-xl shadow-lg overflow-hidden"
                     >
                       <div className="py-1.5">
                         <button
@@ -1675,22 +1675,22 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
           {/* Two-column layout: Left = Logged-in user's progress only, Right = Ranking (descending hours) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* RIGHT: Team Ranking (all users including logged-in user), descending order */}
-            <div className="lg:col-span-5 order-2 lg:order-2 bg-gradient-to-br from-[#003F9B]/[0.17] via-[#FFFAF8]/60 to-[#5E47DF]/[0.13] dark:from-[#003F9B]/34 dark:via-[#1B1A20]/65 dark:to-[#5E47DF]/24 backdrop-blur-lg border border-[#003F9B]/32 dark:border-[#5E47DF]/38 shadow-[inset_0_1px_0_rgba(255,250,248,0.8),0_10px_28px_-12px_rgba(0,63,155,0.28)] dark:shadow-[inset_0_1px_0_rgba(255,250,248,0.12),0_12px_32px_-14px_rgba(0,0,0,0.55)] rounded-xl p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#E3E8F2] dark:border-[#8F9193]/20">
+            <div className="lg:col-span-5 order-2 lg:order-2 bg-gradient-to-br from-[#003F9B]/[0.05] via-[#F6F5FD] to-[#5E47DF]/[0.12] dark:from-[#003F9B]/34 dark:via-[#1B1A20]/65 dark:to-[#5E47DF]/24 backdrop-blur-lg border border-[#5E47DF]/25 dark:border-[#5E47DF]/38 shadow-md rounded-xl p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#5E47DF]/15 dark:border-[#8F9193]/20">
                 <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-7 h-7 rounded-lg bg-amber-500/12 dark:bg-[#FF3282]/22 flex items-center justify-center shrink-0">
+                  <div className="w-7 h-7 rounded-lg bg-amber-500/15 dark:bg-[#FF3282]/22 border border-amber-400/25 dark:border-transparent flex items-center justify-center shrink-0">
                     <Trophy className="w-3.5 h-3.5 text-amber-600 dark:text-[#FF3282]" />
                   </div>
                   <div className="min-w-0">
                     <h4 className="text-xs font-bold text-[#141313] dark:text-[#FFFAF8] truncate">
                       Ranking del equipo
                     </h4>
-                    <p className="text-[11px] text-slate-500 dark:text-[#A9ABAE] truncate">
+                    <p className="text-[11px] text-[#5C5E60] dark:text-[#A9ABAE] truncate">
                       De mayor a menor carga horaria
                     </p>
                   </div>
                 </div>
-                <span className="text-[10px] font-semibold font-mono text-slate-500 dark:text-[#A9ABAE] shrink-0">
+                <span className="text-[10px] font-semibold font-mono text-[#5C5E60] dark:text-[#A9ABAE] shrink-0">
                   {rankingUsers.length} {rankingUsers.length === 1 ? 'persona' : 'personas'}
                 </span>
               </div>
@@ -1700,27 +1700,27 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                   No hay colaboradores para este filtro de área.
                 </div>
               ) : (
-                <div className="max-h-[420px] overflow-y-auto space-y-2 pr-1">
+                <div className="max-h-[420px] overflow-y-auto space-y-2 pr-1.5">
                   {rankingUsers.map((stat, idx) => {
                     const position = idx + 1;
                     const isLoggedInUser = stat.user.id === loggedInUser.id;
                     const areaStyle = getAreaStyle(stat.user.area);
                     const positionBadgeClass =
                       position === 1 && stat.minutes > 0
-                        ? 'bg-amber-100 dark:bg-[#FF3282]/25 text-amber-700 dark:text-[#FFFAF8] border-amber-300/70 dark:border-[#FF3282]/55'
+                        ? 'bg-amber-100/90 dark:bg-[#FF3282]/25 text-amber-800 dark:text-[#FFFAF8] border-amber-300/70 dark:border-[#FF3282]/55'
                         : position === 2 && stat.minutes > 0
-                        ? 'bg-slate-200 dark:bg-[#5E47DF]/30 text-slate-700 dark:text-[#FFFAF8] border-slate-300 dark:border-[#5E47DF]/55'
+                        ? 'bg-[#EBF0F8] dark:bg-[#5E47DF]/30 text-[#141313]/80 dark:text-[#FFFAF8] border-[#003F9B]/20 dark:border-[#5E47DF]/55'
                         : position === 3 && stat.minutes > 0
-                        ? 'bg-orange-100 dark:bg-[#003F9B]/35 text-orange-700 dark:text-[#FFFAF8] border-orange-300/70 dark:border-[#003F9B]/60'
-                        : 'bg-white dark:bg-[#141313]/75 text-slate-500 dark:text-[#A9ABAE] border-[#E3E8F2] dark:border-[#8F9193]/25';
+                        ? 'bg-amber-50 dark:bg-[#003F9B]/35 text-amber-700 dark:text-[#FFFAF8] border-amber-300/60 dark:border-[#003F9B]/60'
+                        : 'bg-[#F6F7FB] dark:bg-[#141313]/75 text-[#5C5E60] dark:text-[#A9ABAE] border-[#8F9193]/25 dark:border-[#8F9193]/25';
 
                     return (
                       <div
                         key={stat.user.id}
                         className={`p-3 rounded-lg border transition-colors space-y-2 ${
                           isLoggedInUser
-                            ? 'bg-[#003F9B]/[0.05] dark:bg-[#003F9B]/26 border-[#003F9B]/40 dark:border-[#5E47DF]/60 ring-1 ring-[#003F9B]/10 dark:ring-[#5E47DF]/25'
-                            : 'bg-white dark:bg-[#141313]/65 border-[#E3E8F2] dark:border-[#8F9193]/22 hover:border-[#5E47DF]/40 dark:hover:border-[#5E47DF]/55'
+                            ? 'bg-[#F4F7FD] dark:bg-[#003F9B]/26 border-[#003F9B]/40 dark:border-[#5E47DF]/60 ring-1 ring-[#003F9B]/12 dark:ring-[#5E47DF]/25'
+                            : 'bg-[#FFFFFF] dark:bg-[#141313]/65 border-[#003F9B]/10 dark:border-[#8F9193]/22 shadow-xs hover:border-[#5E47DF]/35 dark:hover:border-[#5E47DF]/55'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
@@ -1784,7 +1784,7 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                         </div>
 
                         <div className="flex items-center justify-between text-[10px] pt-0.5">
-                          <span className="text-slate-400 dark:text-[#A9ABAE]">
+                          <span className="text-[#5C5E60] dark:text-[#A9ABAE]">
                             {stat.entriesCount} {stat.entriesCount === 1 ? 'registro' : 'registros'}
                           </span>
                           <div className="flex items-center gap-2.5">
@@ -1801,7 +1801,7 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                             <button
                               type="button"
                               onClick={() => setFilterUser(stat.user.id)}
-                              className="text-slate-500 dark:text-[#A9ABAE] hover:text-[#141313] dark:hover:text-[#FFFAF8] hover:underline cursor-pointer"
+                              className="text-[#141313]/75 dark:text-[#A9ABAE] hover:text-[#003F9B] dark:hover:text-[#FFFAF8] hover:underline font-medium cursor-pointer"
                               title={`Filtrar lista de tareas para ver solo a ${stat.user.name}`}
                             >
                               Ver tareas
@@ -1820,31 +1820,35 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
               {(() => {
                 const stat = loggedInUserStat;
                 const areaStyle = getAreaStyle(stat.user.area);
+                const heroAvatarDarkClasses = areaStyle.avatarClass
+                  .split(' ')
+                  .filter((cls) => cls.startsWith('dark:'))
+                  .join(' ');
                 const remainingMinutes = Math.max(0, targetGoalHours * 60 - stat.minutes);
 
                 return (
-                  <div className="p-5 sm:p-6 rounded-xl border bg-gradient-to-br from-[#003F9B]/[0.18] via-[#5E47DF]/[0.12] to-[#FF3282]/[0.15] dark:from-[#003F9B]/40 dark:via-[#5E47DF]/28 dark:to-[#FF3282]/26 backdrop-blur-lg border-[#003F9B]/38 dark:border-[#5E47DF]/45 shadow-[inset_0_1px_0_rgba(255,250,248,0.85),0_12px_34px_-14px_rgba(0,63,155,0.32)] dark:shadow-[inset_0_1px_0_rgba(255,250,248,0.14),0_14px_36px_-16px_rgba(0,0,0,0.58)] space-y-5">
+                  <div className="p-5 sm:p-6 rounded-xl border bg-gradient-to-br from-[#003F9B] via-[#5E47DF] to-[#FF3282] dark:from-[#003F9B]/40 dark:via-[#5E47DF]/28 dark:to-[#FF3282]/26 dark:backdrop-blur-lg border-[#003F9B]/20 dark:border-[#5E47DF]/45 shadow-lg space-y-5">
                     {/* Profile Header */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-center gap-3.5 min-w-0">
                         <div
-                          className={`w-12 h-12 rounded-full border text-sm font-bold flex items-center justify-center shrink-0 ${areaStyle.avatarClass}`}
+                          className={`w-12 h-12 rounded-full border text-sm font-bold flex items-center justify-center shrink-0 bg-[#D7E6F7] border-[#FFFAF8]/75 text-[#003F9B] shadow-xs ${heroAvatarDarkClasses}`}
                         >
                           {getInitials(stat.user.name)}
                         </div>
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-bold text-base text-[#141313] dark:text-[#FFFAF8] truncate">
+                            <span className="font-bold text-base text-[#FFFAF8] dark:text-[#FFFAF8] truncate">
                               {stat.user.name}
                             </span>
-                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#003F9B]/10 dark:bg-[#003F9B]/40 text-[#003F9B] dark:text-[#FFFAF8] dark:border dark:border-[#003F9B]/65">
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#FFFAF8] dark:bg-[#003F9B]/40 text-[#003F9B] dark:text-[#FFFAF8] dark:border dark:border-[#003F9B]/65 shadow-2xs">
                               Tu cuenta
                             </span>
                           </div>
-                          <span className={`text-xs font-semibold block mt-0.5 ${areaStyle.labelClass}`}>
+                          <span className="text-xs font-medium block mt-0.5 text-[#FFFAF8]/90 dark:text-[#A9ABAE]">
                             {stat.user.area}
                             {stat.user.legajo && (
-                              <span className="text-slate-500 dark:text-[#A9ABAE] font-normal font-mono">
+                              <span className="text-[#FFFAF8]/80 dark:text-[#A9ABAE] font-normal font-mono">
                                 {' '}· Legajo: {stat.user.legajo}
                               </span>
                             )}
@@ -1853,23 +1857,23 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                       </div>
 
                       {stat.isGoalMet ? (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-lg bg-[#003F9B] dark:bg-[#5E47DF] text-[#FFFAF8] shadow-xs shrink-0 self-start sm:self-auto whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-[#FFFAF8] dark:bg-[#5E47DF] text-[#003F9B] dark:text-[#FFFAF8] shadow-xs shrink-0 self-start sm:self-auto whitespace-nowrap">
                           <CheckCircle2 className="w-4 h-4" />
                           Meta cumplida ({targetGoalHours}h ✓)
                         </span>
                       ) : stat.hours > 0 ? (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-lg bg-[#FFFAF8]/80 dark:bg-[#141313]/70 text-[#5E47DF] dark:text-[#FFFAF8] border border-[#5E47DF]/30 dark:border-[#5E47DF]/55 shrink-0 self-start sm:self-auto font-mono tabular-nums">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-[#FFFAF8] dark:bg-[#141313]/70 text-[#5E47DF] dark:text-[#FFFAF8] border border-[#FFFAF8]/80 dark:border-[#5E47DF]/55 shadow-xs shrink-0 self-start sm:self-auto font-mono tabular-nums">
                           {stat.progress}% completado
                         </span>
                       ) : (
-                        <span className="inline-flex items-center px-3 py-1 text-xs font-mono text-[#5C5E60] dark:text-[#A9ABAE] bg-[#FFFAF8]/75 dark:bg-[#141313]/65 border border-[#8F9193]/25 dark:border-[#8F9193]/25 rounded-lg shrink-0 self-start sm:self-auto">
+                        <span className="inline-flex items-center px-3 py-1.5 text-xs font-semibold font-mono text-[#141313] dark:text-[#A9ABAE] bg-[#FFFAF8] dark:bg-[#141313]/65 border border-[#FFFAF8]/80 dark:border-[#8F9193]/25 shadow-xs rounded-lg shrink-0 self-start sm:self-auto">
                           0h / {targetGoalHours}h
                         </span>
                       )}
                     </div>
 
                     {/* Hours & Progress */}
-                    <div className="space-y-3 bg-[#FFFAF8]/85 dark:bg-[#141313]/70 backdrop-blur-sm border border-[#003F9B]/18 dark:border-[#8F9193]/22 rounded-xl p-4 sm:p-5">
+                    <div className="space-y-3 bg-[#FFFAF8] dark:bg-[#141313]/70 dark:backdrop-blur-sm border border-[#FFFAF8]/80 dark:border-[#8F9193]/22 shadow-sm rounded-xl p-4 sm:p-5">
                       <div className="flex flex-wrap items-baseline justify-between gap-2 font-mono tabular-nums">
                         <div>
                           <span className="text-3xl font-bold text-[#141313] dark:text-[#FFFAF8]">
@@ -1904,14 +1908,14 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                             : `Te faltan ${formatDurationHuman(remainingMinutes)} para cumplir la meta de ${targetGoalHours}h.`}
                         </span>
                         {loggedInUserRank > 0 && (
-                          <span className="text-[11px] font-medium text-slate-500 dark:text-[#A9ABAE] font-mono tabular-nums">
+                          <span className="text-[11px] font-medium text-[#5C5E60] dark:text-[#A9ABAE] font-mono tabular-nums">
                             Posición general: <strong className="text-[#003F9B] dark:text-[#FFFAF8]">#{loggedInUserRank}</strong> de {rankedAllUsersStats.length}
                           </span>
                         )}
                       </div>
 
                       {stat.hasRunningTimer && (
-                        <div className="mt-2 px-3 py-2 rounded-lg bg-[#FF3282]/10 dark:bg-[#FF3282]/20 border border-[#FF3282]/30 dark:border-[#FF3282]/45 text-xs text-[#D91B66] dark:text-[#FFFAF8] flex items-center gap-2">
+                        <div className="mt-2 px-3 py-2 rounded-lg bg-[#FF3282]/[0.12] dark:bg-[#FF3282]/20 border border-[#FF3282]/35 dark:border-[#FF3282]/45 text-xs text-[#C2185B] dark:text-[#FFFAF8] flex items-center gap-2">
                           <span className="w-2 h-2 rounded-full bg-[#FF3282] shrink-0" />
                           <span className="font-medium">
                             +{formatDurationHuman(Math.floor(stat.runningLiveSeconds / 60), {
@@ -1926,14 +1930,14 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
 
                     {/* Footer / Summary & Quick Action */}
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
-                      <span className="text-slate-600 dark:text-[#D1D3D5] font-medium">
+                      <span className="text-[#FFFAF8]/95 dark:text-[#D1D3D5] font-medium">
                         {stat.entriesCount} {stat.entriesCount === 1 ? 'registro cargado' : 'registros cargados'} en este período
                       </span>
 
                       <button
                         type="button"
                         onClick={() => setFilterUser(stat.user.id)}
-                        className="px-3.5 py-1.5 rounded-lg bg-white dark:bg-[#141313]/75 border border-[#E3E8F2] dark:border-[#8F9193]/28 text-[#003F9B] dark:text-[#FFFAF8] hover:border-[#003F9B]/45 dark:hover:border-[#5E47DF]/65 hover:bg-[#003F9B]/5 dark:hover:bg-[#5E47DF]/20 font-semibold transition-colors cursor-pointer"
+                        className="px-3.5 py-1.5 rounded-lg bg-[#FFFAF8] dark:bg-[#141313]/75 border border-[#FFFAF8] dark:border-[#8F9193]/28 text-[#141313] dark:text-[#FFFAF8] hover:bg-[#FFFAF8]/90 dark:hover:border-[#5E47DF]/65 dark:hover:bg-[#5E47DF]/20 font-semibold shadow-xs transition-colors cursor-pointer"
                         title={`Filtrar lista de tareas para ver solo a ${stat.user.name}`}
                       >
                         Ver mis tareas
@@ -1946,13 +1950,13 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
               {/* Moved Summary Cards: Mi Jornada & Cumplimiento del Equipo (synced with Día/Semana filter) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Card: Mi Jornada (updates with Day 2h / Week 10h) */}
-                <div className="p-4 sm:p-5 bg-gradient-to-br from-[#FF3282]/[0.19] via-[#FFFAF8]/58 to-[#5E47DF]/[0.13] dark:from-[#FF3282]/34 dark:via-[#1B1A20]/65 dark:to-[#5E47DF]/24 backdrop-blur-lg border border-[#FF3282]/38 dark:border-[#FF3282]/45 shadow-[inset_0_1px_0_rgba(255,250,248,0.85),0_10px_28px_-12px_rgba(255,50,130,0.28)] dark:shadow-[inset_0_1px_0_rgba(255,250,248,0.12),0_12px_32px_-14px_rgba(0,0,0,0.55)] rounded-xl">
+                <div className="p-4 sm:p-5 bg-gradient-to-br from-[#FF3282]/[0.24] via-[#FF3282]/[0.19] to-[#FF3282]/[0.15] dark:from-[#FF3282]/32 dark:via-[#FF3282]/22 dark:to-[#1B1A20]/90 dark:backdrop-blur-lg border border-[#FF3282]/30 dark:border-[#FF3282]/48 shadow-sm rounded-xl">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-semibold text-slate-500 dark:text-[#D1D3D5]">
+                    <span className="text-xs font-semibold text-[#141313]/80 dark:text-[#FFFAF8]/85">
                       Mi jornada
                     </span>
-                    <div className="w-8 h-8 rounded-lg bg-[#FF3282]/10 dark:bg-[#FF3282]/22 flex items-center justify-center shrink-0">
-                      <Target className="w-4 h-4 text-[#FF3282]" />
+                    <div className="w-8 h-8 rounded-lg bg-[#FF3282]/[0.18] dark:bg-[#FF3282]/28 border border-[#FF3282]/25 dark:border-[#FF3282]/38 flex items-center justify-center shrink-0">
+                      <Target className="w-4 h-4 text-[#D91B66] dark:text-[#FF6BA4]" />
                     </div>
                   </div>
                   <div className="flex items-baseline justify-between">
@@ -1960,16 +1964,16 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                       className={`text-2xl font-bold font-mono tabular-nums ${
                         loggedInUserStat.isGoalMet
                           ? 'text-[#003F9B] dark:text-[#B8A9FF]'
-                          : 'text-[#D91B66] dark:text-[#FF3282]'
+                          : 'text-[#D91B66] dark:text-[#FF6BA4]'
                       }`}
                     >
                       {loggedInUserStat.progress}%
                     </span>
-                    <span className="text-xs text-[#5C5E60] dark:text-[#A9ABAE] font-mono tabular-nums">
+                    <span className="text-xs text-[#141313]/75 dark:text-[#FFFAF8]/75 font-mono tabular-nums">
                       {loggedInUserStat.hours} h de {targetGoalHours} h {loggedInUserStat.isGoalMet && '✓'}
                     </span>
                   </div>
-                  <div className="w-full h-2 bg-[#8F9193]/20 dark:bg-[#8F9193]/22 rounded-full mt-2.5 overflow-hidden">
+                  <div className="w-full h-2 bg-[#FF3282]/[0.18] dark:bg-[#FFFAF8]/10 rounded-full mt-2.5 overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all duration-500 ${
                         loggedInUserStat.isGoalMet
@@ -1979,7 +1983,7 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                       style={{ width: `${Math.min(100, loggedInUserStat.progress)}%` }}
                     />
                   </div>
-                  <p className="text-[11px] text-[#5C5E60] dark:text-[#A9ABAE] mt-2">
+                  <p className="text-[11px] text-[#141313]/75 dark:text-[#FFFAF8]/75 mt-2">
                     {loggedInUserStat.isGoalMet
                       ? `Completaste tu meta de ${targetGoalHours} horas.`
                       : `Te faltan ${formatDurationHuman(
@@ -1989,32 +1993,32 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                 </div>
 
                 {/* Card: Cumplimiento del Equipo (updates with Day 2h / Week 10h) */}
-                <div className="p-4 sm:p-5 bg-gradient-to-br from-[#5E47DF]/[0.19] via-[#FFFAF8]/58 to-[#003F9B]/[0.15] dark:from-[#5E47DF]/36 dark:via-[#1B1A20]/65 dark:to-[#003F9B]/30 backdrop-blur-lg border border-[#5E47DF]/38 dark:border-[#5E47DF]/50 shadow-[inset_0_1px_0_rgba(255,250,248,0.85),0_10px_28px_-12px_rgba(94,71,223,0.3)] dark:shadow-[inset_0_1px_0_rgba(255,250,248,0.12),0_12px_32px_-14px_rgba(0,0,0,0.55)] rounded-xl flex flex-col justify-between">
+                <div className="p-4 sm:p-5 bg-gradient-to-br from-[#5E47DF]/[0.24] via-[#5E47DF]/[0.19] to-[#5E47DF]/[0.15] dark:from-[#003F9B]/32 dark:via-[#5E47DF]/38 dark:to-[#5E47DF]/24 dark:backdrop-blur-lg border border-[#5E47DF]/30 dark:border-[#5E47DF]/58 shadow-sm rounded-xl flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs font-semibold text-slate-500 dark:text-[#D1D3D5]">
+                      <span className="text-xs font-semibold text-[#141313]/80 dark:text-[#FFFAF8]/85">
                         Cumplimiento del equipo
                       </span>
-                      <div className="w-8 h-8 rounded-lg bg-[#5E47DF]/10 dark:bg-[#5E47DF]/25 flex items-center justify-center shrink-0">
-                        <Users className="w-4 h-4 text-[#5E47DF] dark:text-[#B8A9FF]" />
+                      <div className="w-8 h-8 rounded-lg bg-[#5E47DF]/[0.16] dark:bg-[#5E47DF]/32 border border-[#5E47DF]/25 dark:border-[#B8A9FF]/28 flex items-center justify-center shrink-0">
+                        <Users className="w-4 h-4 text-[#5E47DF] dark:text-[#C8BCFF]" />
                       </div>
                     </div>
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="text-2xl font-bold font-mono tabular-nums text-[#5E47DF] dark:text-[#FFFAF8]">
                         {usersCompletedGoalCount} / {effectiveUsers.length}
                       </span>
-                      <span className="text-xs text-slate-500 dark:text-[#A9ABAE]">
+                      <span className="text-xs text-[#141313]/75 dark:text-[#FFFAF8]/75">
                         {usersCompletedGoalCount === 1 ? 'cumplió la meta' : 'cumplieron la meta'}
                       </span>
                     </div>
                   </div>
-                  <div className="mt-3 pt-2.5 border-t border-[#E3E8F2] dark:border-[#8F9193]/22 flex items-center justify-between gap-2 text-xs">
-                    <span className="text-slate-500 dark:text-[#A9ABAE]">
+                  <div className="mt-3 pt-2.5 border-t border-[#5E47DF]/22 dark:border-[#B8A9FF]/18 flex items-center justify-between gap-2 text-xs">
+                    <span className="text-[#141313]/75 dark:text-[#FFFAF8]/75">
                       Total del equipo:
                     </span>
-                    <span className="font-bold font-mono tabular-nums text-[#003F9B] dark:text-[#B8A9FF]">
+                    <span className="font-bold font-mono tabular-nums text-[#003F9B] dark:text-[#A8C7FA]">
                       {formatMinutesToHours(teamTotalTodayMinutes)}{' '}
-                      <span className="text-[11px] font-normal text-slate-500 dark:text-[#A9ABAE]">
+                      <span className="text-[11px] font-normal text-[#141313]/70 dark:text-[#FFFAF8]/65">
                         ({teamTotalTodayHours}h)
                       </span>
                     </span>
@@ -2410,7 +2414,7 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
       {/* Quick Edit Modal */}
       {editingEntry && (
         <div className="fixed inset-0 z-50 bg-[#141313]/60 dark:bg-[#141313]/80 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-[#8F9193]/28 rounded-xl p-6 max-w-md w-full shadow-2xl dark:shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)] space-y-4">
+          <div className="bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-[#8F9193]/28 rounded-xl p-6 max-w-md w-full shadow-2xl space-y-4">
             <h3 className="text-base font-bold text-[#141313] dark:text-[#FFFAF8]">
               Editar registro de tiempo
             </h3>

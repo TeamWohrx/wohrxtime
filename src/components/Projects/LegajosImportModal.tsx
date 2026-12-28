@@ -175,7 +175,7 @@ export const LegajosImportModal: React.FC<LegajosImportModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 dark:bg-[#141313]/80 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-[#8F9193]/28 rounded-xl shadow-2xl dark:shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)] w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div className="bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-[#8F9193]/28 rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
         {/* Header */}
         <div className="px-6 py-4 border-b border-[#E3E8F2] dark:border-[#8F9193]/22 dark:bg-[#141313]/65 flex items-center justify-between">
           <div>

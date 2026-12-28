@@ -307,7 +307,7 @@ export const TimesheetView: React.FC<TimesheetViewProps> = ({
       </div>
 
       {/* Week Navigator Bar */}
-      <div className="bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl p-4 shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-center gap-2">
           <button
             onClick={handlePrevWeek}
@@ -384,7 +384,7 @@ export const TimesheetView: React.FC<TimesheetViewProps> = ({
       {viewMode === 'by_person' && (
         <div className="space-y-4">
           {/* Summary Banner */}
-          <div className="bg-[#FFFAF8] dark:bg-[#1B1A20]/92 border border-[#8F9193]/25 dark:border-[#8F9193]/22 rounded-xl p-4 shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="bg-[#FFFAF8] dark:bg-[#1B1A20]/92 border border-[#8F9193]/25 dark:border-[#8F9193]/22 rounded-xl p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2">
               <span className="font-bold text-[#141313] dark:text-[#FFFAF8]">
                 Planilla general de horas diarias
@@ -403,7 +403,7 @@ export const TimesheetView: React.FC<TimesheetViewProps> = ({
           </div>
 
           {/* Team Daily Matrix Table */}
-          <div className="bg-[#FFFAF8] dark:bg-[#1B1A20]/92 border border-[#8F9193]/25 dark:border-[#8F9193]/22 rounded-xl shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)] overflow-hidden">
+          <div className="bg-[#FFFAF8] dark:bg-[#1B1A20]/92 border border-[#8F9193]/25 dark:border-[#8F9193]/22 rounded-xl shadow-xs overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse min-w-[800px]">
                 <thead>
@@ -589,7 +589,7 @@ export const TimesheetView: React.FC<TimesheetViewProps> = ({
       {viewMode === 'by_project' && (
         <div className="space-y-6">
           {/* Status & Approval Bar for Selected Member */}
-          <div className="bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl p-4 shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="flex items-center gap-2">
               <span className="text-xs text-slate-500 dark:text-[#A9ABAE]">
                 Planilla de <strong className="text-[#141313] dark:text-[#FFFAF8]">{viewingUser.name}</strong>:
@@ -692,7 +692,7 @@ export const TimesheetView: React.FC<TimesheetViewProps> = ({
           )}
 
           {/* Weekly Progress Bar */}
-          <div className="bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl p-4 shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)]">
+          <div className="bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl p-4 shadow-xs">
             <div className="flex items-center justify-between text-xs mb-2">
               <span className="font-semibold text-slate-700 dark:text-[#D1D3D5]">
                 Horas Semanales de {viewingUser.name}:{' '}
@@ -718,7 +718,7 @@ export const TimesheetView: React.FC<TimesheetViewProps> = ({
           </div>
 
           {/* Matrix by Projects for Selected User */}
-          <div className="bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)] overflow-hidden">
+          <div className="bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl shadow-xs overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse min-w-[760px]">
                 <thead>
@@ -900,7 +900,7 @@ export const TimesheetView: React.FC<TimesheetViewProps> = ({
       {/* Day Details Inspection Modal */}
       {inspectedDay && (
         <div className="fixed inset-0 z-50 bg-black/60 dark:bg-[#141313]/80 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-[#8F9193]/28 rounded-xl p-6 max-w-lg w-full shadow-2xl dark:shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)] space-y-4">
+          <div className="bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-[#8F9193]/28 rounded-xl p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-start justify-between border-b border-[#E3E8F2] dark:border-[#8F9193]/22 pb-3">
               <div>
                 <h3 className="text-base font-bold text-[#141313] dark:text-[#FFFAF8] flex items-center gap-2">
@@ -985,7 +985,7 @@ export const TimesheetView: React.FC<TimesheetViewProps> = ({
       {/* Reject Modal */}
       {showRejectModal && (
         <div className="fixed inset-0 z-50 bg-black/60 dark:bg-[#141313]/80 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-[#8F9193]/28 rounded-xl p-6 max-w-md w-full shadow-2xl dark:shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)] space-y-4">
+          <div className="bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-[#8F9193]/28 rounded-xl p-6 max-w-md w-full shadow-2xl space-y-4">
             <h3 className="text-base font-bold text-[#141313] dark:text-[#FFFAF8] flex items-center gap-2">
               <ShieldAlert className="w-5 h-5 text-rose-600 dark:text-[#FF3282]" />
               Solicitar corrección de horas

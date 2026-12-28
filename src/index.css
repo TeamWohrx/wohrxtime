@@ -5,6 +5,13 @@
   --font-sans: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-display: 'Montserrat', 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --shadow-2xs: var(--app-shadow-2xs);
+  --shadow-xs: var(--app-shadow-xs);
+  --shadow-sm: var(--app-shadow-sm);
+  --shadow-md: var(--app-shadow-md);
+  --shadow-lg: var(--app-shadow-lg);
+  --shadow-xl: var(--app-shadow-xl);
+  --shadow-2xl: var(--app-shadow-2xl);
 }
 
 @layer base {
@@ -19,6 +26,13 @@
     --wohrx-gray-accessible: #5C5E60;
     --wohrx-white: #FFFAF8;
     --wohrx-canvas-light: #EBF0F8;
+    --app-shadow-2xs: 0 2px 5px -1px rgba(92, 94, 96, 0.30);
+    --app-shadow-xs: 0 4px 10px -2px rgba(92, 94, 96, 0.36), 0 2px 4px -1px rgba(143, 145, 147, 0.30);
+    --app-shadow-sm: 0 8px 18px -4px rgba(92, 94, 96, 0.40), 0 3px 8px -2px rgba(143, 145, 147, 0.34);
+    --app-shadow-md: 0 12px 26px -6px rgba(92, 94, 96, 0.44), 0 4px 10px -2px rgba(143, 145, 147, 0.38);
+    --app-shadow-lg: 0 16px 34px -8px rgba(92, 94, 96, 0.50), 0 6px 14px -3px rgba(143, 145, 147, 0.40);
+    --app-shadow-xl: 0 22px 44px -10px rgba(92, 94, 96, 0.54), 0 8px 18px -4px rgba(143, 145, 147, 0.42);
+    --app-shadow-2xl: 0 26px 56px -12px rgba(92, 94, 96, 0.60), 0 10px 22px -4px rgba(143, 145, 147, 0.44);
   }
 
   body {
@@ -32,6 +46,13 @@
 
   .dark {
     color-scheme: dark;
+    --app-shadow-2xs: 0 2px 6px -1px rgba(143, 145, 147, 0.28);
+    --app-shadow-xs: 0 4px 12px -2px rgba(143, 145, 147, 0.32), 0 2px 6px -1px rgba(92, 94, 96, 0.32);
+    --app-shadow-sm: 0 8px 20px -4px rgba(143, 145, 147, 0.36), 0 3px 10px -2px rgba(92, 94, 96, 0.34);
+    --app-shadow-md: 0 12px 28px -6px rgba(143, 145, 147, 0.40), 0 4px 12px -2px rgba(92, 94, 96, 0.38);
+    --app-shadow-lg: 0 16px 36px -8px rgba(143, 145, 147, 0.44), 0 6px 14px -3px rgba(92, 94, 96, 0.40);
+    --app-shadow-xl: 0 22px 46px -10px rgba(143, 145, 147, 0.48), 0 8px 18px -4px rgba(92, 94, 96, 0.42);
+    --app-shadow-2xl: 0 26px 58px -12px rgba(143, 145, 147, 0.52), 0 10px 22px -4px rgba(92, 94, 96, 0.46);
   }
 
   .dark body {

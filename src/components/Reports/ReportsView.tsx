@@ -358,7 +358,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       </div>
 
       {/* Filter Controls Panel */}
-      <div className="bg-[#FFFAF8] dark:bg-[#1B1A20]/92 border border-[#8F9193]/25 dark:border-[#8F9193]/22 rounded-xl p-4 shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)] space-y-3">
+      <div className="bg-[#FFFAF8] dark:bg-[#1B1A20]/92 border border-[#8F9193]/25 dark:border-[#8F9193]/22 rounded-xl p-4 shadow-xs space-y-3">
         {/* Date presets row */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -537,7 +537,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
       {/* KPI Cards Grid (Zero billing, pure time & productivity) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)]">
+        <div className="p-5 bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl shadow-xs">
           <div className="flex items-center justify-between text-slate-500 dark:text-[#A9ABAE] mb-2">
             <span className="text-xs font-semibold">Horas totales</span>
             <div className="w-8 h-8 rounded-lg bg-[#003F9B]/10 dark:bg-[#003F9B]/30 flex items-center justify-center shrink-0">
@@ -552,7 +552,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           </p>
         </div>
 
-        <div className="p-5 bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)]">
+        <div className="p-5 bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl shadow-xs">
           <div className="flex items-center justify-between text-slate-500 dark:text-[#A9ABAE] mb-2">
             <span className="text-xs font-semibold">Promedio diario</span>
             <div className="w-8 h-8 rounded-lg bg-emerald-500/10 dark:bg-[#5E47DF]/26 flex items-center justify-center shrink-0">
@@ -568,7 +568,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         </div>
 
         {selectedUser ? (
-          <div className="p-5 bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)]">
+          <div className="p-5 bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl shadow-xs">
             <div className="flex items-center justify-between text-slate-500 dark:text-[#A9ABAE] mb-2">
               <span className="text-xs font-semibold">Meta diaria (≥ 2 h)</span>
               <div className="w-8 h-8 rounded-lg bg-emerald-500/10 dark:bg-[#5E47DF]/26 flex items-center justify-center shrink-0">
@@ -583,7 +583,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             </p>
           </div>
         ) : (
-          <div className="p-5 bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)]">
+          <div className="p-5 bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl shadow-xs">
             <div className="flex items-center justify-between text-slate-500 dark:text-[#A9ABAE] mb-2">
               <span className="text-xs font-semibold">Colaboradores activos</span>
               <div className="w-8 h-8 rounded-lg bg-[#FF3282]/10 dark:bg-[#FF3282]/22 flex items-center justify-center shrink-0">
@@ -599,7 +599,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           </div>
         )}
 
-        <div className="p-5 bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)]">
+        <div className="p-5 bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl shadow-xs">
           <div className="flex items-center justify-between text-slate-500 dark:text-[#A9ABAE] mb-2">
             <span className="text-xs font-semibold">Proyectos con avance</span>
             <div className="w-8 h-8 rounded-lg bg-[#5E47DF]/10 dark:bg-[#5E47DF]/26 flex items-center justify-center shrink-0">
@@ -627,7 +627,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             return (
               <div
                 key={item.area}
-                className="relative overflow-hidden p-4 bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)]"
+                className="relative overflow-hidden p-4 bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl shadow-xs"
               >
                 <div className={`absolute top-0 left-0 right-0 h-1 ${areaStyle.barClass}`} />
                 <div className="flex items-center justify-between mb-1 pt-0.5">
@@ -653,7 +653,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       {/* Visual Charts: Bar Chart & Donut Chart */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Daily Distribution Bar Chart (2 columns) */}
-        <div className="lg:col-span-2 min-w-0 overflow-hidden bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl p-5 shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)] flex flex-col">
+        <div className="lg:col-span-2 min-w-0 overflow-hidden bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl p-5 shadow-xs flex flex-col">
           <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
             <div className="min-w-0">
               <h3 className="font-bold text-sm text-[#141313] dark:text-[#FFFAF8] flex items-center gap-2">
@@ -784,7 +784,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                               <div
                                 className={`w-full rounded-t-sm transition-all duration-150 ${
                                   isHovered
-                                    ? 'bg-[#FF3282] shadow-sm shadow-[#FF3282]/30'
+                                    ? 'bg-[#FF3282] shadow-sm'
                                     : selectedUser && meetsGoal
                                     ? 'bg-emerald-600 dark:bg-[#5E47DF]'
                                     : 'bg-gradient-to-t from-[#003F9B] to-[#5E47DF]'
@@ -826,7 +826,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         </div>
 
         {/* Donut Chart: Hours by Project (1 column) */}
-        <div className="min-w-0 bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl p-5 shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)] flex flex-col justify-between">
+        <div className="min-w-0 bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl p-5 shadow-xs flex flex-col justify-between">
           <div>
             <h3 className="font-bold text-sm text-[#141313] dark:text-[#FFFAF8] flex items-center gap-2 mb-1">
               <PieChart className="w-4 h-4 text-[#5E47DF] dark:text-[#B8A9FF] shrink-0" />
@@ -940,7 +940,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       </div>
 
       {/* Itemized Audit Log Table */}
-      <div className="bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)] overflow-hidden">
+      <div className="bg-white dark:bg-[#1B1A20]/92 border border-[#E3E8F2] dark:border-[#8F9193]/22 rounded-xl shadow-xs overflow-hidden">
         <div className="p-4 bg-[#F8FAFD] dark:bg-[#141313]/75 border-b border-[#E3E8F2] dark:border-[#8F9193]/22 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 className="font-bold text-sm text-[#141313] dark:text-[#FFFAF8]">

@@ -260,7 +260,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
             return (
               <div
                 key={project.id}
-                className="relative overflow-hidden bg-[#FFFAF8] dark:bg-[#1B1A20]/92 border border-[#8F9193]/25 dark:border-[#8F9193]/22 rounded-xl p-5 shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)] flex flex-col justify-between space-y-4 hover:border-[#003F9B]/40 dark:hover:border-[#5E47DF]/55 transition-colors"
+                className="relative overflow-hidden bg-[#FFFAF8] dark:bg-[#1B1A20]/92 border border-[#8F9193]/25 dark:border-[#8F9193]/22 rounded-xl p-5 shadow-xs flex flex-col justify-between space-y-4 hover:border-[#003F9B]/40 dark:hover:border-[#5E47DF]/55 transition-colors"
               >
                 {/* Clean Top Color Bar */}
                 <div
@@ -394,7 +394,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
             return (
               <div
                 key={areaName}
-                className="bg-[#FFFAF8] dark:bg-[#1B1A20]/92 border border-[#8F9193]/25 dark:border-[#8F9193]/22 rounded-xl shadow-xs dark:shadow-[0_14px_38px_-20px_rgba(0,0,0,0.72)] overflow-hidden"
+                className="bg-[#FFFAF8] dark:bg-[#1B1A20]/92 border border-[#8F9193]/25 dark:border-[#8F9193]/22 rounded-xl shadow-xs overflow-hidden"
               >
                 <div className={`h-1 w-full ${areaStyle.barClass}`} />
                 <div className="px-5 py-3 bg-[#F5F7FB] dark:bg-[#141313]/75 border-b border-[#8F9193]/20 dark:border-[#8F9193]/20 flex items-center justify-between">
@@ -581,7 +581,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
         <div className="fixed inset-0 z-50 bg-black/60 dark:bg-[#141313]/80 backdrop-blur-xs flex items-center justify-center p-4">
           <form
             onSubmit={handleSaveProject}
-            className="bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-[#8F9193]/28 rounded-xl p-6 max-w-md w-full shadow-2xl dark:shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)] space-y-4"
+            className="bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-[#8F9193]/28 rounded-xl p-6 max-w-md w-full shadow-2xl space-y-4"
           >
             <h3 className="text-base font-bold text-[#141313] dark:text-[#FFFAF8]">
               {editingProject ? 'Editar Proyecto' : 'Nuevo Proyecto'}
@@ -709,7 +709,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                 setIsSavingLegajo(false);
               }
             }}
-            className="bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-[#8F9193]/28 rounded-xl p-6 max-w-md w-full shadow-2xl dark:shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)] space-y-4"
+            className="bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-[#8F9193]/28 rounded-xl p-6 max-w-md w-full shadow-2xl space-y-4"
           >
             <div>
               <h3 className="text-base font-bold text-[#141313] dark:text-[#FFFAF8]">
@@ -808,7 +808,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                 setGeneratingPasswordUserId(null);
               }
             }}
-            className="bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-[#8F9193]/28 rounded-xl p-6 max-w-md w-full shadow-2xl dark:shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)] space-y-4"
+            className="bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-[#8F9193]/28 rounded-xl p-6 max-w-md w-full shadow-2xl space-y-4"
           >
             <div className="flex items-start gap-3">
               <div className="w-9 h-9 rounded-lg bg-[#5E47DF]/10 dark:bg-[#5E47DF]/26 text-[#5E47DF] dark:text-[#B8A9FF] flex items-center justify-center shrink-0">
@@ -920,7 +920,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
       {/* One-time generated password modal */}
       {oneTimePasswordData && (
         <div className="fixed inset-0 z-50 bg-black/60 dark:bg-[#141313]/80 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-[#8F9193]/28 rounded-xl p-6 max-w-md w-full shadow-2xl dark:shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)] space-y-4">
+          <div className="bg-white dark:bg-[#1B1A20] border border-[#E3E8F2] dark:border-[#8F9193]/28 rounded-xl p-6 max-w-md w-full shadow-2xl space-y-4">
             <div className="flex items-start gap-3">
               <div className="w-9 h-9 rounded-lg bg-[#5E47DF]/10 dark:bg-[#5E47DF]/26 text-[#5E47DF] dark:text-[#B8A9FF] flex items-center justify-center shrink-0">
                 <KeyRound className="w-4 h-4" />

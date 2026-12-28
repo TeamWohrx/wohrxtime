@@ -1,7 +1,7 @@
 import React from 'react';
 import { ActiveTimer, DepartmentArea, User } from '../../types';
 import { formatSecondsToDigital } from '../../utils/timeUtils';
-import { Clock, Moon, Sun, ChevronDown, Check, Shield, Cloud, CloudOff, LogOut } from 'lucide-react';
+import { Clock, Moon, Sun, ChevronDown, Check, Shield, LogOut } from 'lucide-react';
 import { WohrxLogo } from '../WohrxBrandLogo';
 import { getAreaStyle, getInitials, DEPARTMENT_AREAS } from '../../utils/areaStyles';
 
@@ -16,7 +16,6 @@ interface NavbarProps {
   isDarkMode: boolean;
   onToggleDarkMode: () => void;
   onLogout: () => void;
-  isSyncActive: boolean;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -30,7 +29,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   isDarkMode,
   onToggleDarkMode,
   onLogout,
-  isSyncActive,
 }) => {
   const [showUserMenu, setShowUserMenu] = React.useState(false);
   const menuRef = React.useRef<HTMLDivElement>(null);
@@ -49,7 +47,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const areas: DepartmentArea[] = DEPARTMENT_AREAS;
 
   return (
-    <header className="no-print border-b border-[#8F9193]/20 dark:border-[#8F9193]/22 bg-[#FFFAF8]/95 dark:bg-[#141313]/92 dark:shadow-[0_10px_30px_-18px_rgba(0,0,0,0.8)] backdrop-blur-md sticky top-0 z-30 relative">
+    <header className="no-print border-b border-[#8F9193]/20 dark:border-[#8F9193]/22 bg-[#FFFAF8]/95 dark:bg-[#141313]/92 backdrop-blur-md sticky top-0 z-30 relative">
       {/* Brand Identity Accent Bar (Wohrx V6 Gradient: Azul -> Violeta -> Magenta) */}
       <div className="h-[3px] bg-gradient-to-r from-[#003F9B] via-[#5E47DF] to-[#FF3282] w-full absolute top-0 left-0" />
 
@@ -98,7 +96,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           })}
         </nav>
 
-        {/* Zone 3: Actions (Live timer indicator, discreet sync icon, theme toggle, user profile, logout) */}
+        {/* Zone 3: Actions (Live timer indicator, theme toggle, logout, user profile) */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
           {/* Active Timer indicator (Wohrx Magenta) */}
           {timer.isRunning && (
@@ -111,23 +109,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span>{formatSecondsToDigital(timer.elapsedSeconds)}</span>
             </button>
           )}
-
-          {/* Discreet Cloud Sync Affordance (aligned with Wohrx quiet neutrals) */}
-          <span
-            className="hidden sm:inline-flex items-center justify-center p-2 text-[#003F9B] dark:text-[#A8C7FA]"
-            title={
-              isSyncActive
-                ? 'Sincronización en la nube activa'
-                : 'Conectando con la nube...'
-            }
-            aria-label={isSyncActive ? 'Sincronizado en la nube' : 'Sin conexión a la nube'}
-          >
-            {isSyncActive ? (
-              <Cloud className="w-4 h-4" />
-            ) : (
-              <CloudOff className="w-4 h-4 text-[#8F9193]" />
-            )}
-          </span>
 
           {/* Dark / Light Mode Switch */}
           <button
@@ -214,7 +195,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* Dropdown Menu (Primary Admin only) */}
             {canSwitchAccounts && showUserMenu && (
-              <div className="absolute right-0 mt-2 w-80 rounded-xl bg-[#FFFAF8] dark:bg-[#1B1A20]/95 dark:backdrop-blur-md border border-[#8F9193]/25 dark:border-[#8F9193]/28 shadow-xl dark:shadow-[0_22px_50px_-14px_rgba(0,0,0,0.85)] py-2 z-50 text-xs max-h-[80vh] overflow-y-auto">
+              <div className="absolute right-0 mt-2 w-80 rounded-xl bg-[#FFFAF8] dark:bg-[#1B1A20]/95 dark:backdrop-blur-md border border-[#8F9193]/25 dark:border-[#8F9193]/28 shadow-xl py-2 z-50 text-xs max-h-[80vh] overflow-y-auto">
                 <div className="px-3.5 py-2.5 border-b border-[#8F9193]/20 dark:border-[#8F9193]/22">
                   <p className="font-semibold text-[#141313] dark:text-[#FFFAF8]">
                     Cambiar cuenta ({allUsers.length} integrantes)

@@ -100,7 +100,6 @@ export default function App() {
   // Authenticated session user (kept in memory only — no passwordless auto-login)
   const [authenticatedUser, setAuthenticatedUser] = useState<User | null>(null);
   const [isBootstrappingAuth, setIsBootstrappingAuth] = useState<boolean>(true);
-  const [isSyncActive, setIsSyncActive] = useState<boolean>(false);
 
   // Users
   const [users, setUsers] = useState<User[]>(() => {
@@ -250,8 +249,6 @@ export default function App() {
 
   // Always attach real-time Firestore listeners immediately on mount
   useEffect(() => {
-    setIsSyncActive(true);
-
     // Initial check and seed basic team users & projects if cloud database is empty,
     // migrate legacy department names, then bootstrap default salted credential hashes & legajos.
     seedInitialDataIfEmpty()
@@ -856,7 +853,6 @@ export default function App() {
         isDarkMode={isDarkMode}
         onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
         onLogout={handleLogout}
-        isSyncActive={isSyncActive}
       />
 
 
