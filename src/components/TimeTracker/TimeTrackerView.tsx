@@ -162,6 +162,21 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
   // Edit entry modal state
   const [editingEntry, setEditingEntry] = useState<TimeEntry | null>(null);
 
+  // Quick-view "Ver mis tareas" modal state
+  const [showMyTasksModal, setShowMyTasksModal] = useState(false);
+  const [myTasksModalScope, setMyTasksModalScope] = useState<'day' | 'week'>('day');
+
+  React.useEffect(() => {
+    if (!showMyTasksModal) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setShowMyTasksModal(false);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [showMyTasksModal]);
+
   // Available unique project names for autocomplete datalist
   const allProjectNames = Array.from(
     new Set([
@@ -1936,9 +1951,12 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
 
                       <button
                         type="button"
-                        onClick={() => setFilterUser(stat.user.id)}
+                        onClick={() => {
+                          setMyTasksModalScope(panelViewMode);
+                          setShowMyTasksModal(true);
+                        }}
                         className="px-3.5 py-1.5 rounded-lg bg-[#FFFAF8] dark:bg-[#141313]/75 border border-[#FFFAF8] dark:border-[#8F9193]/28 text-[#141313] dark:text-[#FFFAF8] hover:bg-[#FFFAF8]/90 dark:hover:border-[#5E47DF]/65 dark:hover:bg-[#5E47DF]/20 font-semibold shadow-xs transition-colors cursor-pointer"
-                        title={`Filtrar lista de tareas para ver solo a ${stat.user.name}`}
+                        title={`Ver resumen rápido de las tareas de ${stat.user.name}`}
                       >
                         Ver mis tareas
                       </button>
@@ -2536,6 +2554,370 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
           </div>
         </div>
       )}
+
+      {/* Quick-View "Mis tareas" Modal */}
+      {showMyTasksModal && (() => {
+        const stat = loggedInUserStat;
+        const areaStyle = getAreaStyle(stat.user.area);
+        const modalAvatarDarkClasses = areaStyle.avatarClass
+          .split(' ')
+          .filter((cls) => cls.startsWith('dark:'))
+          .join(' ');
+
+        const sortEntriesDesc = (a: TimeEntry, b: TimeEntry) => {
+          if (b.date !== a.date) return b.date.localeCompare(a.date);
+          if ((b.startTime || '') !== (a.startTime || '')) {
+            return (b.startTime || '').localeCompare(a.startTime || '');
+          }
+          return (b.createdAt || '').localeCompare(a.createdAt || '');
+        };
+
+        const dayMyEntries = entries
+          .filter((e) => e.date === panelSelectedDate && isUserEntry(e, stat.user))
+          .sort(sortEntriesDesc);
+
+        const weekMyEntries = entries
+          .filter(
+            (e) =>
+              e.date >= panelMondayStr &&
+              e.date <= panelSundayStr &&
+              isUserEntry(e, stat.user)
+          )
+          .sort(sortEntriesDesc);
+
+        const modalEntries = myTasksModalScope === 'day' ? dayMyEntries : weekMyEntries;
+        const modalTotalMinutes = modalEntries.reduce(
+          (acc, e) => acc + (e.durationMinutes || 0),
+          0
+        );
+        const modalTotalHours = minutesToDecimalHours(modalTotalMinutes);
+        const modalGoalHours = myTasksModalScope === 'day' ? 2 : 10;
+        const modalProgress = Math.min(100, Math.round((modalTotalHours / modalGoalHours) * 100));
+        const modalIsGoalMet = modalTotalHours >= modalGoalHours;
+
+        const modalGrouped = modalEntries.reduce<Record<string, TimeEntry[]>>((acc, entry) => {
+          if (!acc[entry.date]) acc[entry.date] = [];
+          acc[entry.date].push(entry);
+          return acc;
+        }, {});
+        const modalSortedDates = Object.keys(modalGrouped).sort((a, b) => b.localeCompare(a));
+
+        const dayDescriptor = `${panelSelectedDate === todayStr ? 'Hoy · ' : panelSelectedDate === yesterdayStr ? 'Ayer · ' : ''}${formatDateSpanish(panelSelectedDate)}`;
+        const weekDescriptor = `Semana del ${formatDateSpanish(panelMondayStr)} al ${formatDateSpanish(panelSundayStr)}`;
+
+        const goalRemainingMinutes = Math.max(0, modalGoalHours * 60 - modalTotalMinutes);
+
+        return (
+          <div
+            className="fixed inset-0 z-50 bg-[#141313]/55 dark:bg-[#141313]/78 backdrop-blur-xs flex items-center justify-center p-4"
+            onClick={() => setShowMyTasksModal(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="my-tasks-modal-title"
+          >
+            <div
+              className="bg-[#FFFAF8] dark:bg-[#1B1A20] border border-[#003F9B]/18 dark:border-[#5E47DF]/42 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Brand Header */}
+              <div className="bg-gradient-to-r from-[#003F9B] via-[#5E47DF] to-[#FF3282] dark:from-[#003F9B]/45 dark:via-[#5E47DF]/32 dark:to-[#FF3282]/26 px-5 py-4 flex items-center justify-between gap-3 border-b border-transparent dark:border-[#5E47DF]/35">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className={`w-10 h-10 rounded-full border text-xs font-bold flex items-center justify-center shrink-0 bg-[#D7E6F7] border-[#FFFAF8]/75 text-[#003F9B] shadow-xs ${modalAvatarDarkClasses}`}
+                  >
+                    {getInitials(stat.user.name)}
+                  </div>
+                  <div className="min-w-0">
+                    <h3
+                      id="my-tasks-modal-title"
+                      className="text-base font-bold text-[#FFFAF8] truncate"
+                    >
+                      Mis tareas
+                    </h3>
+                    <p className="text-xs text-[#FFFAF8]/85 dark:text-[#D1D3D5] truncate">
+                      {stat.user.name} · {stat.user.area}
+                      {stat.user.legajo ? ` · Legajo: ${stat.user.legajo}` : ''}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowMyTasksModal(false)}
+                  aria-label="Cerrar ventana de tareas"
+                  className="w-8 h-8 rounded-lg bg-[#FFFAF8]/20 hover:bg-[#FFFAF8]/32 dark:bg-[#141313]/55 dark:hover:bg-[#141313]/80 border border-[#FFFAF8]/30 dark:border-[#8F9193]/30 text-[#FFFAF8] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Compact Summary Strip */}
+              <div className="px-5 py-3.5 bg-[#F4F6FB] dark:bg-[#141313]/65 border-b border-[#E3E8F2] dark:border-[#8F9193]/20 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="px-3 py-2.5 rounded-xl bg-[#DFE7F4] dark:bg-[#102445] border border-[#003F9B]/18 dark:border-[#003F9B]/45 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-semibold uppercase tracking-wide text-[#003F9B]/80 dark:text-[#A8C7FA] block">
+                      Total mostrado
+                    </span>
+                    <span className="text-sm font-bold font-mono tabular-nums text-[#003F9B] dark:text-[#FFFAF8]">
+                      {formatDurationHuman(modalTotalMinutes)}
+                    </span>
+                  </div>
+                  <Clock className="w-4 h-4 text-[#003F9B] dark:text-[#A8C7FA] shrink-0" />
+                </div>
+
+                <div className="px-3 py-2.5 rounded-xl bg-[#5E47DF]/12 dark:bg-[#5E47DF]/24 border border-[#5E47DF]/25 dark:border-[#5E47DF]/45 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-semibold uppercase tracking-wide text-[#5E47DF] dark:text-[#C8BCFF] block">
+                      Registros
+                    </span>
+                    <span className="text-sm font-bold font-mono tabular-nums text-[#141313] dark:text-[#FFFAF8]">
+                      {modalEntries.length}{' '}
+                      <span className="text-[11px] font-sans font-normal text-[#5C5E60] dark:text-[#D1D3D5]">
+                        {modalEntries.length === 1 ? 'tarea' : 'tareas'}
+                      </span>
+                    </span>
+                  </div>
+                  <Calendar className="w-4 h-4 text-[#5E47DF] dark:text-[#C8BCFF] shrink-0" />
+                </div>
+
+                <div className="px-3 py-2.5 rounded-xl bg-[#FFE4EF] dark:bg-[#4C1A2E] border border-[#FF3282]/28 dark:border-[#FF3282]/45 flex flex-col justify-between gap-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-semibold uppercase tracking-wide text-[#D91B66] dark:text-[#FF6BA4]">
+                      Meta ({modalGoalHours}h)
+                    </span>
+                    <span
+                      className={`text-xs font-bold font-mono tabular-nums ${
+                        modalIsGoalMet
+                          ? 'text-[#003F9B] dark:text-[#B8A9FF]'
+                          : 'text-[#D91B66] dark:text-[#FF6BA4]'
+                      }`}
+                    >
+                      {modalProgress}%
+                    </span>
+                  </div>
+                  <div className="w-full h-1.5 bg-[#FF3282]/20 dark:bg-[#FFFAF8]/12 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all ${
+                        modalIsGoalMet
+                          ? 'bg-[#003F9B] dark:bg-[#5E47DF]'
+                          : 'bg-gradient-to-r from-[#003F9B] via-[#5E47DF] to-[#FF3282]'
+                      }`}
+                      style={{ width: `${Math.min(100, modalProgress)}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Scope Switcher */}
+              <div className="px-5 py-2.5 bg-[#FFFAF8] dark:bg-[#1B1A20] border-b border-[#E3E8F2] dark:border-[#8F9193]/20 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-1 p-0.5 bg-[#8F9193]/12 dark:bg-[#141313]/80 border border-[#8F9193]/20 dark:border-[#8F9193]/25 rounded-lg">
+                  <button
+                    type="button"
+                    onClick={() => setMyTasksModalScope('day')}
+                    className={`px-3 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
+                      myTasksModalScope === 'day'
+                        ? 'bg-[#FFFAF8] dark:bg-[#222128] dark:ring-1 dark:ring-[#5E47DF]/45 text-[#003F9B] dark:text-[#FFFAF8] shadow-xs'
+                        : 'text-[#5C5E60] dark:text-[#A9ABAE] hover:text-[#141313] dark:hover:text-[#FFFAF8]'
+                    }`}
+                  >
+                    Este día ({dayMyEntries.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMyTasksModalScope('week')}
+                    className={`px-3 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
+                      myTasksModalScope === 'week'
+                        ? 'bg-[#FFFAF8] dark:bg-[#222128] dark:ring-1 dark:ring-[#5E47DF]/45 text-[#003F9B] dark:text-[#FFFAF8] shadow-xs'
+                        : 'text-[#5C5E60] dark:text-[#A9ABAE] hover:text-[#141313] dark:hover:text-[#FFFAF8]'
+                    }`}
+                  >
+                    Esta semana ({weekMyEntries.length})
+                  </button>
+                </div>
+
+                <span className="text-[11px] text-[#5C5E60] dark:text-[#A9ABAE] capitalize">
+                  {myTasksModalScope === 'day' ? dayDescriptor : weekDescriptor}
+                </span>
+              </div>
+
+              {/* Scrollable Task List */}
+              <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3 bg-[#FFFAF8] dark:bg-[#1B1A20]">
+                {/* Live timer banner if active */}
+                {stat.hasRunningTimer && (
+                  <div className="p-3 rounded-xl bg-[#FFE4EF] dark:bg-[#4C1A2E] border border-[#FF3282]/38 dark:border-[#FF3282]/50 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#FF3282] shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-[#141313] dark:text-[#FFFAF8] truncate">
+                          {timer.description || 'Actividad en curso'}
+                        </p>
+                        <p className="text-[11px] text-[#C2185B] dark:text-[#FF9EC5] truncate">
+                          {timer.projectName || stat.user.area} · En curso, guardá para sumar
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-xs font-bold font-mono tabular-nums text-[#C2185B] dark:text-[#FFFAF8] shrink-0">
+                      +{formatDurationHuman(Math.floor(stat.runningLiveSeconds / 60), {
+                        seconds: stat.runningLiveSeconds,
+                        showSeconds: true,
+                      })}
+                    </span>
+                  </div>
+                )}
+
+                {modalEntries.length === 0 ? (
+                  <div className="py-10 px-4 text-center space-y-3">
+                    <div className="w-11 h-11 rounded-xl bg-[#003F9B]/10 dark:bg-[#003F9B]/30 text-[#003F9B] dark:text-[#A8C7FA] border border-[#003F9B]/15 dark:border-[#003F9B]/40 flex items-center justify-center mx-auto">
+                      <Target className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-[#141313] dark:text-[#FFFAF8]">
+                        {myTasksModalScope === 'day'
+                          ? 'Todavía no cargaste tareas en este día'
+                          : 'Todavía no cargaste tareas esta semana'}
+                      </p>
+                      <p className="text-xs text-[#5C5E60] dark:text-[#A9ABAE] mt-1 max-w-sm mx-auto">
+                        {myTasksModalScope === 'day' && weekMyEntries.length > 0
+                          ? `Tenés ${weekMyEntries.length} ${weekMyEntries.length === 1 ? 'registro cargado' : 'registros cargados'} en el resto de la semana.`
+                          : !modalIsGoalMet
+                          ? `Te faltan ${formatDurationHuman(goalRemainingMinutes)} para cumplir tu meta de ${modalGoalHours}h.`
+                          : 'Iniciá el temporizador o cargá un registro manual para verlo acá.'}
+                      </p>
+                    </div>
+                    {myTasksModalScope === 'day' && weekMyEntries.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setMyTasksModalScope('week')}
+                        className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#003F9B] hover:bg-[#00327D] dark:bg-[#5E47DF] dark:hover:bg-[#4E39C4] text-[#FFFAF8] transition-colors cursor-pointer shadow-xs"
+                      >
+                        Ver esta semana ({weekMyEntries.length})
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {modalSortedDates.map((dateStr) => {
+                      const dayItems = modalGrouped[dateStr];
+                      const dayTotal = dayItems.reduce((sum, e) => sum + (e.durationMinutes || 0), 0);
+                      const isToday = dateStr === todayStr;
+
+                      return (
+                        <div key={dateStr} className="space-y-2">
+                          <div className="flex items-center justify-between gap-2 pb-1 border-b border-[#E3E8F2] dark:border-[#8F9193]/20 text-[11px]">
+                            <span className="font-bold text-[#141313] dark:text-[#FFFAF8] capitalize">
+                              {isToday ? 'Hoy · ' : dateStr === yesterdayStr ? 'Ayer · ' : ''}
+                              {formatDateSpanish(dateStr)}
+                            </span>
+                            <span className="font-bold font-mono tabular-nums text-[#003F9B] dark:text-[#B8A9FF]">
+                              {formatDurationHuman(dayTotal)}
+                            </span>
+                          </div>
+
+                          <div className="space-y-2">
+                            {dayItems.map((entry) => {
+                              const matchedProj = projectMap.get(entry.projectName.toLowerCase());
+                              const entryAreaStyle = getAreaStyle(entry.userArea);
+                              const projColor = matchedProj?.color || entryAreaStyle.hex;
+
+                              return (
+                                <div
+                                  key={entry.id}
+                                  className="p-3 rounded-xl bg-white dark:bg-[#141313]/65 border border-[#E3E8F2] dark:border-[#8F9193]/22 shadow-xs flex items-center justify-between gap-3 hover:border-[#5E47DF]/40 dark:hover:border-[#5E47DF]/55 transition-colors"
+                                >
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] mb-0.5">
+                                      <span
+                                        className="w-2 h-2 rounded-full shrink-0"
+                                        style={{ backgroundColor: projColor }}
+                                      />
+                                      <span className="font-semibold text-[#141313] dark:text-[#FFFAF8] truncate">
+                                        {entry.projectName}
+                                      </span>
+                                      {entry.startTime && entry.endTime && (
+                                        <>
+                                          <span className="text-slate-300 dark:text-[#8F9193]/45" aria-hidden="true">·</span>
+                                          <span className="font-mono text-[#5C5E60] dark:text-[#A9ABAE]">
+                                            {entry.startTime} - {entry.endTime}
+                                          </span>
+                                        </>
+                                      )}
+                                    </div>
+                                    <p className="text-xs sm:text-sm font-medium text-[#141313] dark:text-[#FFFAF8]/95 leading-snug break-words">
+                                      {entry.description}
+                                    </p>
+                                  </div>
+
+                                  <div className="flex items-center gap-2 shrink-0">
+                                    <div className="text-right">
+                                      <span className="text-xs font-bold font-mono tabular-nums text-[#141313] dark:text-[#FFFAF8] block">
+                                        {formatDurationHuman(entry.durationMinutes, {
+                                          seconds: entry.durationSeconds,
+                                          showSeconds: Boolean(
+                                            entry.durationSeconds && entry.durationSeconds % 60 > 0
+                                          ),
+                                        })}
+                                      </span>
+                                      <span className="text-[10px] font-mono tabular-nums text-[#5C5E60] dark:text-[#A9ABAE] block">
+                                        ({(entry.durationMinutes / 60).toFixed(2)}h)
+                                      </span>
+                                    </div>
+
+                                    <div className="flex items-center gap-0.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          handleContinueEntry(entry);
+                                          setShowMyTasksModal(false);
+                                        }}
+                                        className="p-1.5 text-[#5C5E60] dark:text-[#A9ABAE] hover:text-[#003F9B] dark:hover:text-[#FFFAF8] rounded-md hover:bg-[#DFE7F4] dark:hover:bg-[#003F9B]/35 transition-colors cursor-pointer"
+                                        title="Continuar esta tarea en el temporizador"
+                                      >
+                                        <Play className="w-3.5 h-3.5 fill-current" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setEditingEntry(entry);
+                                          setShowMyTasksModal(false);
+                                        }}
+                                        className="p-1.5 text-[#5C5E60] dark:text-[#A9ABAE] hover:text-[#5E47DF] dark:hover:text-[#FFFAF8] rounded-md hover:bg-[#5E47DF]/12 dark:hover:bg-[#5E47DF]/28 transition-colors cursor-pointer"
+                                        title="Editar registro"
+                                      >
+                                        <Edit2 className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Footer */}
+              <div className="px-5 py-3 bg-[#F4F6FB] dark:bg-[#141313]/75 border-t border-[#E3E8F2] dark:border-[#8F9193]/20 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-[#5C5E60] dark:text-[#A9ABAE] font-mono tabular-nums">
+                  {modalEntries.length} {modalEntries.length === 1 ? 'registro' : 'registros'} ·{' '}
+                  <strong className="text-[#003F9B] dark:text-[#B8A9FF]">
+                    {formatMinutesToHours(modalTotalMinutes)}
+                  </strong>
+                </span>
+
+                <button
+                  type="button"
+                  onClick={() => setShowMyTasksModal(false)}
+                  className="px-3.5 py-1.5 rounded-lg bg-[#003F9B] hover:bg-[#00327D] dark:bg-[#222128] dark:hover:bg-[#2D2B36] dark:border dark:border-[#8F9193]/30 text-[#FFFAF8] font-semibold shadow-xs transition-colors cursor-pointer"
+                >
+                  Cerrar
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };
