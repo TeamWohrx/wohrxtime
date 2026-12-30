@@ -162,20 +162,20 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
   // Edit entry modal state
   const [editingEntry, setEditingEntry] = useState<TimeEntry | null>(null);
 
-  // Quick-view "Ver mis tareas" modal state
-  const [showMyTasksModal, setShowMyTasksModal] = useState(false);
-  const [myTasksModalScope, setMyTasksModalScope] = useState<'day' | 'week'>('day');
+  // Quick-view tasks modal state (supports logged-in user or any teammate from ranking)
+  const [tasksModalUser, setTasksModalUser] = useState<User | null>(null);
+  const [tasksModalScope, setTasksModalScope] = useState<'day' | 'week'>('day');
 
   React.useEffect(() => {
-    if (!showMyTasksModal) return;
+    if (!tasksModalUser) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setShowMyTasksModal(false);
+        setTasksModalUser(null);
       }
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [showMyTasksModal]);
+  }, [tasksModalUser]);
 
   // Available unique project names for autocomplete datalist
   const allProjectNames = Array.from(
@@ -1815,9 +1815,12 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                             )}
                             <button
                               type="button"
-                              onClick={() => setFilterUser(stat.user.id)}
+                              onClick={() => {
+                                setTasksModalScope(panelViewMode);
+                                setTasksModalUser(stat.user);
+                              }}
                               className="text-[#141313]/75 dark:text-[#A9ABAE] hover:text-[#003F9B] dark:hover:text-[#FFFAF8] hover:underline font-medium cursor-pointer"
-                              title={`Filtrar lista de tareas para ver solo a ${stat.user.name}`}
+                              title={`Ver resumen rápido de las tareas de ${stat.user.name}`}
                             >
                               Ver tareas
                             </button>
@@ -1952,8 +1955,8 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          setMyTasksModalScope(panelViewMode);
-                          setShowMyTasksModal(true);
+                          setTasksModalScope(panelViewMode);
+                          setTasksModalUser(stat.user);
                         }}
                         className="px-3.5 py-1.5 rounded-lg bg-[#FFFAF8] dark:bg-[#141313]/75 border border-[#FFFAF8] dark:border-[#8F9193]/28 text-[#141313] dark:text-[#FFFAF8] hover:bg-[#FFFAF8]/90 dark:hover:border-[#5E47DF]/65 dark:hover:bg-[#5E47DF]/20 font-semibold shadow-xs transition-colors cursor-pointer"
                         title={`Ver resumen rápido de las tareas de ${stat.user.name}`}
@@ -2555,14 +2558,24 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
         </div>
       )}
 
-      {/* Quick-View "Mis tareas" Modal */}
-      {showMyTasksModal && (() => {
-        const stat = loggedInUserStat;
-        const areaStyle = getAreaStyle(stat.user.area);
-        const modalAvatarDarkClasses = areaStyle.avatarClass
+      {/* Quick-View User Tasks Modal (reused for "Ver mis tareas" and ranking "Ver tareas") */}
+      {tasksModalUser && (() => {
+        const targetUser = tasksModalUser;
+        const isViewingSelf = targetUser.id === loggedInUser.id;
+        const targetAreaStyle = getAreaStyle(targetUser.area);
+        const modalAvatarDarkClasses = targetAreaStyle.avatarClass
           .split(' ')
           .filter((cls) => cls.startsWith('dark:'))
           .join(' ');
+
+        const isLiveActiveTarget =
+          timer.isRunning &&
+          timer.elapsedSeconds > 0 &&
+          isUserEntry(
+            { userId: currentUser.id, userName: currentUser.name } as TimeEntry,
+            targetUser
+          );
+        const targetLiveSeconds = isLiveActiveTarget ? timer.elapsedSeconds : 0;
 
         const sortEntriesDesc = (a: TimeEntry, b: TimeEntry) => {
           if (b.date !== a.date) return b.date.localeCompare(a.date);
@@ -2572,26 +2585,26 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
           return (b.createdAt || '').localeCompare(a.createdAt || '');
         };
 
-        const dayMyEntries = entries
-          .filter((e) => e.date === panelSelectedDate && isUserEntry(e, stat.user))
+        const dayUserEntries = entries
+          .filter((e) => e.date === panelSelectedDate && isUserEntry(e, targetUser))
           .sort(sortEntriesDesc);
 
-        const weekMyEntries = entries
+        const weekUserEntries = entries
           .filter(
             (e) =>
               e.date >= panelMondayStr &&
               e.date <= panelSundayStr &&
-              isUserEntry(e, stat.user)
+              isUserEntry(e, targetUser)
           )
           .sort(sortEntriesDesc);
 
-        const modalEntries = myTasksModalScope === 'day' ? dayMyEntries : weekMyEntries;
+        const modalEntries = tasksModalScope === 'day' ? dayUserEntries : weekUserEntries;
         const modalTotalMinutes = modalEntries.reduce(
           (acc, e) => acc + (e.durationMinutes || 0),
           0
         );
         const modalTotalHours = minutesToDecimalHours(modalTotalMinutes);
-        const modalGoalHours = myTasksModalScope === 'day' ? 2 : 10;
+        const modalGoalHours = tasksModalScope === 'day' ? 2 : 10;
         const modalProgress = Math.min(100, Math.round((modalTotalHours / modalGoalHours) * 100));
         const modalIsGoalMet = modalTotalHours >= modalGoalHours;
 
@@ -2610,10 +2623,10 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
         return (
           <div
             className="fixed inset-0 z-50 bg-[#141313]/55 dark:bg-[#141313]/78 backdrop-blur-xs flex items-center justify-center p-4"
-            onClick={() => setShowMyTasksModal(false)}
+            onClick={() => setTasksModalUser(null)}
             role="dialog"
             aria-modal="true"
-            aria-labelledby="my-tasks-modal-title"
+            aria-labelledby="user-tasks-modal-title"
           >
             <div
               className="bg-[#FFFAF8] dark:bg-[#1B1A20] border border-[#003F9B]/18 dark:border-[#5E47DF]/42 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden"
@@ -2625,24 +2638,25 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                   <div
                     className={`w-10 h-10 rounded-full border text-xs font-bold flex items-center justify-center shrink-0 bg-[#D7E6F7] border-[#FFFAF8]/75 text-[#003F9B] shadow-xs ${modalAvatarDarkClasses}`}
                   >
-                    {getInitials(stat.user.name)}
+                    {getInitials(targetUser.name)}
                   </div>
                   <div className="min-w-0">
                     <h3
-                      id="my-tasks-modal-title"
+                      id="user-tasks-modal-title"
                       className="text-base font-bold text-[#FFFAF8] truncate"
                     >
-                      Mis tareas
+                      {isViewingSelf ? 'Mis tareas' : `Tareas de ${targetUser.name}`}
                     </h3>
                     <p className="text-xs text-[#FFFAF8]/85 dark:text-[#D1D3D5] truncate">
-                      {stat.user.name} · {stat.user.area}
-                      {stat.user.legajo ? ` · Legajo: ${stat.user.legajo}` : ''}
+                      {isViewingSelf ? `${targetUser.name} · ` : ''}
+                      {targetUser.area}
+                      {targetUser.legajo ? ` · Legajo: ${targetUser.legajo}` : ''}
                     </p>
                   </div>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setShowMyTasksModal(false)}
+                  onClick={() => setTasksModalUser(null)}
                   aria-label="Cerrar ventana de tareas"
                   className="w-8 h-8 rounded-lg bg-[#FFFAF8]/20 hover:bg-[#FFFAF8]/32 dark:bg-[#141313]/55 dark:hover:bg-[#141313]/80 border border-[#FFFAF8]/30 dark:border-[#8F9193]/30 text-[#FFFAF8] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
                 >
@@ -2712,37 +2726,37 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                 <div className="flex items-center gap-1 p-0.5 bg-[#8F9193]/12 dark:bg-[#141313]/80 border border-[#8F9193]/20 dark:border-[#8F9193]/25 rounded-lg">
                   <button
                     type="button"
-                    onClick={() => setMyTasksModalScope('day')}
+                    onClick={() => setTasksModalScope('day')}
                     className={`px-3 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
-                      myTasksModalScope === 'day'
+                      tasksModalScope === 'day'
                         ? 'bg-[#FFFAF8] dark:bg-[#222128] dark:ring-1 dark:ring-[#5E47DF]/45 text-[#003F9B] dark:text-[#FFFAF8] shadow-xs'
                         : 'text-[#5C5E60] dark:text-[#A9ABAE] hover:text-[#141313] dark:hover:text-[#FFFAF8]'
                     }`}
                   >
-                    Este día ({dayMyEntries.length})
+                    Este día ({dayUserEntries.length})
                   </button>
                   <button
                     type="button"
-                    onClick={() => setMyTasksModalScope('week')}
+                    onClick={() => setTasksModalScope('week')}
                     className={`px-3 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
-                      myTasksModalScope === 'week'
+                      tasksModalScope === 'week'
                         ? 'bg-[#FFFAF8] dark:bg-[#222128] dark:ring-1 dark:ring-[#5E47DF]/45 text-[#003F9B] dark:text-[#FFFAF8] shadow-xs'
                         : 'text-[#5C5E60] dark:text-[#A9ABAE] hover:text-[#141313] dark:hover:text-[#FFFAF8]'
                     }`}
                   >
-                    Esta semana ({weekMyEntries.length})
+                    Esta semana ({weekUserEntries.length})
                   </button>
                 </div>
 
                 <span className="text-[11px] text-[#5C5E60] dark:text-[#A9ABAE] capitalize">
-                  {myTasksModalScope === 'day' ? dayDescriptor : weekDescriptor}
+                  {tasksModalScope === 'day' ? dayDescriptor : weekDescriptor}
                 </span>
               </div>
 
               {/* Scrollable Task List */}
               <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3 bg-[#FFFAF8] dark:bg-[#1B1A20]">
-                {/* Live timer banner if active */}
-                {stat.hasRunningTimer && (
+                {/* Live timer banner if active for this user */}
+                {isLiveActiveTarget && (
                   <div className="p-3 rounded-xl bg-[#FFE4EF] dark:bg-[#4C1A2E] border border-[#FF3282]/38 dark:border-[#FF3282]/50 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span className="w-2.5 h-2.5 rounded-full bg-[#FF3282] shrink-0" />
@@ -2751,13 +2765,13 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                           {timer.description || 'Actividad en curso'}
                         </p>
                         <p className="text-[11px] text-[#C2185B] dark:text-[#FF9EC5] truncate">
-                          {timer.projectName || stat.user.area} · En curso, guardá para sumar
+                          {timer.projectName || targetUser.area} · En curso, {isViewingSelf ? 'guardá' : 'sin guardar'} para sumar
                         </p>
                       </div>
                     </div>
                     <span className="text-xs font-bold font-mono tabular-nums text-[#C2185B] dark:text-[#FFFAF8] shrink-0">
-                      +{formatDurationHuman(Math.floor(stat.runningLiveSeconds / 60), {
-                        seconds: stat.runningLiveSeconds,
+                      +{formatDurationHuman(Math.floor(targetLiveSeconds / 60), {
+                        seconds: targetLiveSeconds,
                         showSeconds: true,
                       })}
                     </span>
@@ -2771,25 +2785,29 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                     </div>
                     <div>
                       <p className="text-sm font-bold text-[#141313] dark:text-[#FFFAF8]">
-                        {myTasksModalScope === 'day'
-                          ? 'Todavía no cargaste tareas en este día'
-                          : 'Todavía no cargaste tareas esta semana'}
+                        {tasksModalScope === 'day'
+                          ? isViewingSelf
+                            ? 'Todavía no cargaste tareas en este día'
+                            : `${targetUser.name} todavía no cargó tareas en este día`
+                          : isViewingSelf
+                          ? 'Todavía no cargaste tareas esta semana'
+                          : `${targetUser.name} todavía no cargó tareas esta semana`}
                       </p>
                       <p className="text-xs text-[#5C5E60] dark:text-[#A9ABAE] mt-1 max-w-sm mx-auto">
-                        {myTasksModalScope === 'day' && weekMyEntries.length > 0
-                          ? `Tenés ${weekMyEntries.length} ${weekMyEntries.length === 1 ? 'registro cargado' : 'registros cargados'} en el resto de la semana.`
+                        {tasksModalScope === 'day' && weekUserEntries.length > 0
+                          ? `${isViewingSelf ? 'Tenés' : 'Tiene'} ${weekUserEntries.length} ${weekUserEntries.length === 1 ? 'registro cargado' : 'registros cargados'} en el resto de la semana.`
                           : !modalIsGoalMet
-                          ? `Te faltan ${formatDurationHuman(goalRemainingMinutes)} para cumplir tu meta de ${modalGoalHours}h.`
-                          : 'Iniciá el temporizador o cargá un registro manual para verlo acá.'}
+                          ? `${isViewingSelf ? 'Te' : 'Le'} faltan ${formatDurationHuman(goalRemainingMinutes)} para cumplir ${isViewingSelf ? 'tu' : 'la'} meta de ${modalGoalHours}h.`
+                          : 'No hay registros para mostrar en este período.'}
                       </p>
                     </div>
-                    {myTasksModalScope === 'day' && weekMyEntries.length > 0 && (
+                    {tasksModalScope === 'day' && weekUserEntries.length > 0 && (
                       <button
                         type="button"
-                        onClick={() => setMyTasksModalScope('week')}
+                        onClick={() => setTasksModalScope('week')}
                         className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#003F9B] hover:bg-[#00327D] dark:bg-[#5E47DF] dark:hover:bg-[#4E39C4] text-[#FFFAF8] transition-colors cursor-pointer shadow-xs"
                       >
-                        Ver esta semana ({weekMyEntries.length})
+                        Ver esta semana ({weekUserEntries.length})
                       </button>
                     )}
                   </div>
@@ -2866,7 +2884,7 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                                         type="button"
                                         onClick={() => {
                                           handleContinueEntry(entry);
-                                          setShowMyTasksModal(false);
+                                          setTasksModalUser(null);
                                         }}
                                         className="p-1.5 text-[#5C5E60] dark:text-[#A9ABAE] hover:text-[#003F9B] dark:hover:text-[#FFFAF8] rounded-md hover:bg-[#DFE7F4] dark:hover:bg-[#003F9B]/35 transition-colors cursor-pointer"
                                         title="Continuar esta tarea en el temporizador"
@@ -2877,7 +2895,7 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
                                         type="button"
                                         onClick={() => {
                                           setEditingEntry(entry);
-                                          setShowMyTasksModal(false);
+                                          setTasksModalUser(null);
                                         }}
                                         className="p-1.5 text-[#5C5E60] dark:text-[#A9ABAE] hover:text-[#5E47DF] dark:hover:text-[#FFFAF8] rounded-md hover:bg-[#5E47DF]/12 dark:hover:bg-[#5E47DF]/28 transition-colors cursor-pointer"
                                         title="Editar registro"
@@ -2908,7 +2926,7 @@ export const TimeTrackerView: React.FC<TimeTrackerViewProps> = ({
 
                 <button
                   type="button"
-                  onClick={() => setShowMyTasksModal(false)}
+                  onClick={() => setTasksModalUser(null)}
                   className="px-3.5 py-1.5 rounded-lg bg-[#003F9B] hover:bg-[#00327D] dark:bg-[#222128] dark:hover:bg-[#2D2B36] dark:border dark:border-[#8F9193]/30 text-[#FFFAF8] font-semibold shadow-xs transition-colors cursor-pointer"
                 >
                   Cerrar
